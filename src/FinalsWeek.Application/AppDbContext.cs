@@ -15,6 +15,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     public DbSet<StudySession> StudySessions => Set<StudySession>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.SetQuestionPositions();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        this.SetQuestionPositions();
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -101,20 +115,6 @@ public class AppDbContext : IdentityDbContext<AppUser>
         });
     }
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        this.SetQuestionPositions();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override async Task<int> SaveChangesAsync(
-        bool acceptAllChangesOnSuccess,
-        CancellationToken cancellationToken = default)
-    {
-        this.SetQuestionPositions();
-        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
     private void SetQuestionPositions()
     {
         this.ChangeTracker.DetectChanges();
@@ -141,5 +141,4 @@ public class AppDbContext : IdentityDbContext<AppUser>
             }
         }
     }
-
 }
