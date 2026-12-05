@@ -12,6 +12,24 @@ public class JsonImporter : IQuestionImporter
 
     public string Extension => ".json";
 
+    public async Task<ImportResult> ImportAsync(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+
+        try
+        {
+            var transfer = JsonSerializer.DeserializeAsyncEnumerable<QuestionTransfer?>(stream, JsonOptions);
+            return await ImportPipeline.RunAsync(ReadRowsAsync(transfer), ToQuestion);
+        }
+        catch (JsonException ex)
+        {
+            return new ImportResult(
+                new List<Question>(),
+                new List<ImportRowFailure>(),
+                $"Invalid JSON: {ex.Message}");
+        }
+    }
+
     private static async IAsyncEnumerable<NumberedRow<QuestionTransfer?>> ReadRowsAsync(IAsyncEnumerable<QuestionTransfer?> transfers)
     {
         var index = 0;
@@ -45,23 +63,5 @@ public class JsonImporter : IQuestionImporter
         }
 
         return new Question(transfer.Prompt, transfer.Options, transfer.CorrectIndex.Value, transfer.Topic, transfer.TimeLimitSeconds ?? 20);
-    }
-
-    public async Task<ImportResult> ImportAsync(Stream stream)
-    {
-        ArgumentNullException.ThrowIfNull(stream);
-
-        try
-        {
-            var transfer = JsonSerializer.DeserializeAsyncEnumerable<QuestionTransfer?>(stream, JsonOptions);
-            return await ImportPipeline.RunAsync(ReadRowsAsync(transfer), ToQuestion);
-        }
-        catch (JsonException ex)
-        {
-            return new ImportResult(
-                new List<Question>(),
-                new List<ImportRowFailure>(),
-                $"Invalid JSON: {ex.Message}");
-        }
     }
 }

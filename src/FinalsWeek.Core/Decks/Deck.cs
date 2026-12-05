@@ -26,14 +26,8 @@ public class Deck : IEnumerable<Question>
         this.Id = id ?? Guid.NewGuid();
     }
 
-    public IEnumerator<Question> GetEnumerator()
+    private Deck()
     {
-        return questions.GetEnumerator();
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
     }
 
     public string? OwnerId { get; private set; }
@@ -49,6 +43,16 @@ public class Deck : IEnumerable<Question>
     public Guid Id { get; }
 
     public IReadOnlyList<Question> Questions => questions.AsReadOnly();
+
+    public IEnumerator<Question> GetEnumerator()
+    {
+        return questions.GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
 
     public void AssignOwner(string ownerId)
     {
@@ -88,10 +92,6 @@ public class Deck : IEnumerable<Question>
         return questions.RemoveAll(q => q.Id == questionId) > 0;
     }
 
-    private Deck()
-    {
-    }
-
     private static string ValidateTitle(string title)
     {
         title = title.Trim();
@@ -107,5 +107,4 @@ public class Deck : IEnumerable<Question>
 
         return title;
     }
-
 }

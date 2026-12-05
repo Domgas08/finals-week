@@ -5,15 +5,6 @@ using FinalsWeek.Core;
 
 public class SqlSessionStoreTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private static Deck CreateDeck()
-    {
-        var deck = new Deck("Session deck");
-        deck.AddQuestion(new Question("Q1", new List<string> { "a", "b", "c" }, 0));
-        deck.AddQuestion(new Question("Q2", new List<string> { "a", "b", "c" }, 1));
-        deck.AddQuestion(new Question("Q3", new List<string> { "a", "b", "c" }, 2));
-        return deck;
-    }
-
     [Fact]
     public async Task Completed_session_with_answers_is_saved_and_read_back_correctly()
     {
@@ -99,5 +90,14 @@ public class SqlSessionStoreTests(PostgresFixture fixture) : IClassFixture<Postg
         context.Users.Add(user);
         await context.SaveChangesAsync();
         return user.Id;
+    }
+
+    private static Deck CreateDeck()
+    {
+        var deck = new Deck("Session deck");
+        deck.AddQuestion(new Question("Q1", new List<string> { "a", "b", "c" }, 0));
+        deck.AddQuestion(new Question("Q2", new List<string> { "a", "b", "c" }, 1));
+        deck.AddQuestion(new Question("Q3", new List<string> { "a", "b", "c" }, 2));
+        return deck;
     }
 }

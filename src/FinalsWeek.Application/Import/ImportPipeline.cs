@@ -4,7 +4,7 @@ using FinalsWeek.Core;
 
 public static class ImportPipeline
 {
-    public static async Task<ImportResult> RunAsync<TRow> (IAsyncEnumerable<NumberedRow<TRow>> rows, Func<TRow, Question> toQuestion)
+    public static async Task<ImportResult> RunAsync<TRow>(IAsyncEnumerable<NumberedRow<TRow>> rows, Func<TRow, Question> toQuestion)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(toQuestion);
@@ -18,7 +18,6 @@ public static class ImportPipeline
             {
                 var question = toQuestion(row.Row);
                 questions.Add(question);
-
             }
             catch (Exception ex) when (ex is ArgumentException || ex is FormatException)
             {
@@ -26,6 +25,6 @@ public static class ImportPipeline
             }
         }
 
-        return new ImportResult (questions, failedRows);
+        return new ImportResult(questions, failedRows);
     }
 }
