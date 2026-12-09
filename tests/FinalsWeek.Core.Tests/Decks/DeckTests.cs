@@ -102,11 +102,6 @@ public class DeckTests
         Assert.Same(first, deck.Questions[0]);
     }
 
-    private static Question CreateQuestion()
-    {
-        return new Question("Kiek bus 2 + 2?", new List<string> { "3", "4" }, 1);
-    }
-
     [Fact]
     public void NewDeck_HasNoOwner()
     {
@@ -212,5 +207,10 @@ public class DeckTests
         Assert.True(deck.CanBeViewed(null));
         Assert.False(deck.CanBeEdited("user-b"));
         Assert.False(deck.CanBeEdited(null));
+    }
+
+    private static Question CreateQuestion()
+    {
+        return new Question("Kiek bus 2 + 2?", new List<string> { "3", "4" }, 1);
     }
 }
