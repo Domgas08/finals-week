@@ -5,6 +5,7 @@ using FinalsWeek.Core;
 using FinalsWeek.Core.Exceptions;
 using FinalsWeek.Application;
 using Xunit;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
 public class RoomRegistryTests
 {
@@ -204,6 +205,57 @@ public class RoomRegistryTests
         registry.Join(room.Code, "Ann");
 
         Assert.Single(snapshot.Players);
+    }
+
+    [Fact]
+    public void Join_ValidCode_CountsPlayerJoined()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        using var collector = new MetricCollector<long>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.PlayersJoinedName);
+        var registry = TestRooms.CreateRegistry(meterFactory);
+        var room = CreateRoom(registry);
+
+        registry.Join(room.Code, Name);
+
+        var measurement = Assert.Single(collector.GetMeasurementSnapshot());
+        Assert.Equal(1, measurement.Value);
+    }
+
+    [Fact]
+    public void Join_UnknownCode_DoesNotCountPlayerJoined()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        using var collector = new MetricCollector<long>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.PlayersJoinedName);
+        var registry = TestRooms.CreateRegistry(meterFactory);
+
+        Assert.Throws<RoomNotFoundException>(() => registry.Join("ZZZZZZ", Name));
+
+        Assert.Empty(collector.GetMeasurementSnapshot());
+    }
+
+    [Fact]
+    public void ActiveRooms_RoomEnded_DropsFromOneToZero()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        var registry = TestRooms.CreateRegistry(meterFactory);
+        using var collector = new MetricCollector<int>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.ActiveRoomsName);
+        var room = CreateRoom(registry);
+
+        collector.RecordObservableInstruments();
+        Assert.Equal(1, collector.LastMeasurement?.Value);
+
+        registry.End(room.Code, room.HostToken);
+        collector.RecordObservableInstruments();
+        Assert.Equal(0, collector.LastMeasurement?.Value);
     }
 
     private static CreatedRoom CreateRoom(RoomRegistry registry, int maxPlayers = 10)
