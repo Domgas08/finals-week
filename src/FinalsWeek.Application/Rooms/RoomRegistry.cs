@@ -9,6 +9,14 @@ public class RoomRegistry
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private const int CodeLength = 6;
     private readonly ConcurrentDictionary<string, RoomEntry> rooms = new();
+    private readonly FinalsWeekMetrics metrics;
+
+    public RoomRegistry(FinalsWeekMetrics metrics)
+    {
+        ArgumentNullException.ThrowIfNull(metrics);
+        this.metrics = metrics;
+        metrics.ObserveActiveRooms(CountActiveRooms);
+    }
 
     public event Action<string>? RoomChanged;
 
@@ -39,7 +47,9 @@ public class RoomRegistry
 
     public RoomPlayer Join(string code, string displayName)
     {
-        return Change(code, room => room.Join(displayName));
+        var player = Change(code, room => room.Join(displayName));
+        metrics.PlayerJoined();
+        return player;
     }
 
     public void Start(string code, string hostToken)
@@ -111,6 +121,24 @@ public class RoomRegistry
         }
 
         return entry;
+    }
+
+    private int CountActiveRooms()
+    {
+        var active = 0;
+
+        foreach (var entry in rooms.Values)
+        {
+            lock (entry.Gate)
+            {
+                if (entry.Room.State != RoomState.Finished)
+                {
+                    active++;
+                }
+            }
+        }
+
+        return active;
     }
 
     private sealed class RoomEntry(LiveRoom room)

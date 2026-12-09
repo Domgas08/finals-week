@@ -4,6 +4,7 @@ using FinalsWeek.Web.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using FinalsWeek.Web;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ISessionStore, SqlSessionStore>();
 builder.Services.AddTransient<IQuestionImporter, JsonImporter>();
 builder.Services.AddSingleton<RoomRegistry>();
+builder.Services.AddSingleton<FinalsWeekMetrics>();
 
 builder.Services.AddTransient<IQuestionImporter, CsvImporter>();
 
@@ -55,6 +57,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<DemoDeckSeeder>();
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddMeter(FinalsWeekMetrics.MeterName)
+        .AddPrometheusExporter());
 
 var app = builder.Build();
 
@@ -102,6 +110,9 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapPrometheusScrapingEndpoint()
+    .RequireHost("localhost", "web");
 
 app.MapPost("/logout", async (SignInManager<AppUser> signInManager, [FromForm] string? returnUrl) =>
 {
