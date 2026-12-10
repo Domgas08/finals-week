@@ -1,4 +1,5 @@
-# Production setup: the web app, PostgreSQL and a Cloudflare Tunnel on one server.
+# Production setup: the web app, PostgreSQL, a Cloudflare Tunnel and monitoring
+# (Prometheus + Grafana) on one server.
 # Run from the repo root:
 #   docker compose -f deploy/docker-compose.prod.yml up -d --build
 # Settings come from deploy/.env (copy deploy/.env.example). See docs/deploy.md.
@@ -38,7 +39,8 @@ services:
       - dp-keys:/home/app/.aspnet/DataProtection-Keys
 
   # Connects out to Cloudflare. Cloudflare serves https://<your subdomain>
-  # and sends the traffic through this tunnel to http://web:8080.
+  # and sends the traffic through this tunnel to http://web:8080
+  # (and /statistics to http://grafana:3000).
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
@@ -48,6 +50,43 @@ services:
     depends_on:
       - web
 
+  # Reads http://web:8080/metrics every 15 s and keeps 15 days of history.
+  # Only reachable inside the Docker network. Grafana queries it.
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - web
+
+  # Dashboards and alerts at https://finals-week.serveris.xyz/statistics.
+  # Reads from Prometheus. Data source, dashboards and alerts come from
+  # the files in deploy/monitoring/grafana/provisioning.
+  grafana:
+    image: grafana/grafana-oss:12.0.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in deploy/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: https://finals-week.serveris.xyz/statistics/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?Set DISCORD_WEBHOOK_URL in deploy/.env}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   db-data:
   dp-keys:
+  prometheus-data:
+  grafana-data:
+  
