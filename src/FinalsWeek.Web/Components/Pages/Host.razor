@@ -29,6 +29,16 @@ else if (room is null || snapshot is null)
         <input type="number" class="form-control" min="1" @bind="maxPlayers" />
     </div>
 
+    <div class="mb-3">
+        <label for="timeLimitSeconds" class="form-label">Time limit per question (seconds)</label>
+        <input id="timeLimitSeconds" type="number" class="form-control" min="5" @bind="timeLimitSeconds" />
+    </div>
+
+    <div class="mb-3 form-check">
+        <input id="shuffleQuestions" type="checkbox" class="form-check-input" @bind="shuffleQuestions" />
+        <label for="shuffleQuestions" class="form-check-label">Shuffle questions</label>
+    </div>
+
     <button class="btn btn-primary" @onclick="CreateRoom">Create room</button>
 }
 else
@@ -69,6 +79,8 @@ else
     private CreatedRoom? room;
     private RoomSnapshot? snapshot;
     private int maxPlayers = 10;
+    private int timeLimitSeconds = 20;
+    private bool shuffleQuestions;
     private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
@@ -86,8 +98,8 @@ else
         try
         {
             var settings = new RoomSettings(
-                TimeLimitSeconds: 20,
-                Shuffle: false,
+                TimeLimitSeconds: timeLimitSeconds,
+                Shuffle: shuffleQuestions,
                 AllowLateJoin: false,
                 MaxPlayers: maxPlayers);
 
