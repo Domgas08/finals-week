@@ -64,7 +64,7 @@ services:
     depends_on:
       - web
 
-  # Dashboards and alerts at https://finalsweek.serveris.xyz/statistics.
+  # Dashboards and alerts at https://finals-week.serveris.xyz/statistics.
   # Reads from Prometheus. Data source, dashboards and alerts come from
   # the files in deploy/monitoring/grafana/provisioning.
   grafana:
@@ -74,11 +74,12 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in deploy/.env}
       GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_SERVER_ROOT_URL: https://finalsweek.serveris.xyz/statistics/
+      GF_SERVER_ROOT_URL: https://finals-week.serveris.xyz/statistics/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
     depends_on:
       - prometheus
 
@@ -87,3 +88,4 @@ volumes:
   dp-keys:
   prometheus-data:
   grafana-data:
+  
