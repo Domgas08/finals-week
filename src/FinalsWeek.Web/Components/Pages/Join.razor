@@ -59,10 +59,34 @@ else
     }
     else if (snapshot.State == RoomState.InProgress && snapshot.CurrentQuestion is not null)
     {
+        var hasAnsweredCurrentQuestion = HasAnsweredCurrentQuestion();
+        var selectedOptionIndex = GetSelectedOptionIndexForCurrentQuestion();
+
         <p class="text-muted">
             Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount
         </p>
         <h2>@snapshot.CurrentQuestion.Prompt</h2>
+
+        @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
+        {
+            var optionIndex = i;
+            var optionText = snapshot.CurrentQuestion.Options[i];
+            var isSelected = selectedOptionIndex == optionIndex;
+
+            <div class="mb-2">
+                <button type="button"
+                        class="btn @(isSelected ? "btn-primary" : "btn-light border")"
+                        disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
+                        @onclick="() => SelectAnswer(optionIndex)">
+                    @optionText
+                </button>
+            </div>
+        }
+
+        @if (hasAnsweredCurrentQuestion)
+        {
+            <p class="mt-3">Answer submitted! Waiting for next question...</p>
+        }
     }
     else if (snapshot.State == RoomState.Finished)
     {
@@ -79,6 +103,64 @@ else
     private RoomSnapshot? snapshot;
     private string? subscribedCode;
     private bool isSubscribed;
+    private bool isSubmittingAnswer;
+    private int? answeredQuestionIndex;
+    private int? selectedOptionIndex;
+
+    private int? GetSelectedOptionIndexForCurrentQuestion()
+    {
+        if (snapshot is null || joinedPlayer is null)
+        {
+            return null;
+        }
+
+        if (answeredQuestionIndex == snapshot.CurrentQuestionIndex && selectedOptionIndex.HasValue)
+        {
+            return selectedOptionIndex.Value;
+        }
+
+        return snapshot.Answers
+            .FirstOrDefault(a => a.PlayerId == joinedPlayer.Id && a.QuestionIndex == snapshot.CurrentQuestionIndex)
+            ?.OptionIndex;
+    }
+
+    private bool HasAnsweredCurrentQuestion() =>
+        snapshot is not null &&
+        joinedPlayer is not null &&
+        (answeredQuestionIndex == snapshot.CurrentQuestionIndex ||
+        snapshot.Answers.Any(a =>
+            a.PlayerId == joinedPlayer.Id &&
+            a.QuestionIndex == snapshot.CurrentQuestionIndex));
+
+    private void SelectAnswer(int optionIndex)
+    {
+        if (snapshot is null ||
+            joinedPlayer is null ||
+            subscribedCode is null ||
+            isSubmittingAnswer)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isSubmittingAnswer = true;
+
+        try
+        {
+            var recorded = RoomRegistry.SubmitAnswer(subscribedCode, joinedPlayer.Id, optionIndex);
+            answeredQuestionIndex = recorded.QuestionIndex;
+            selectedOptionIndex = recorded.OptionIndex;
+            snapshot = RoomRegistry.GetSnapshot(subscribedCode);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isSubmittingAnswer = false;
+        }
+    }
 
     private void JoinRoom()
     {
@@ -106,6 +188,8 @@ else
             var currentSnapshot = RoomRegistry.GetSnapshot(code);
 
             joinedPlayer = player;
+            answeredQuestionIndex = null;
+            selectedOptionIndex = null;
             subscribedCode = currentSnapshot.Code;
             EnsureSubscribed();
             snapshot = currentSnapshot;

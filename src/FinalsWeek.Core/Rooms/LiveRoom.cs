@@ -7,6 +7,7 @@ public class LiveRoom
     private readonly string hostToken;
     private readonly List<Question> questions;
     private readonly List<RoomPlayer> players = [];
+    private readonly List<PlayerAnswer> answers = [];
 
     public LiveRoom(
         string code,
@@ -45,6 +46,8 @@ public class LiveRoom
     public IReadOnlyList<Question> Questions => questions.AsReadOnly();
 
     public IReadOnlyList<RoomPlayer> Players => players.AsReadOnly();
+
+    public IReadOnlyList<PlayerAnswer> Answers => answers.AsReadOnly();
 
     public Question? CurrentQuestion =>
         State == RoomState.InProgress && CurrentQuestionIndex >= 0 && CurrentQuestionIndex < questions.Count
@@ -105,6 +108,40 @@ public class LiveRoom
         }
 
         State = RoomState.Finished;
+    }
+
+    public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex)
+    {
+        ValidateSubmitAnswer(playerId, optionIndex);
+
+        var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, DateTimeOffset.UtcNow);
+        answers.Add(answer);
+        return answer;
+    }
+
+    private void ValidateSubmitAnswer(Guid playerId, int optionIndex)
+    {
+        if (State != RoomState.InProgress || CurrentQuestion is null)
+        {
+            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+        }
+
+        if (playerId == Guid.Empty || !players.Any(p => p.Id == playerId))
+        {
+            throw new ArgumentException("Player is not in this room.", nameof(playerId));
+        }
+
+        if (optionIndex < 0 || optionIndex >= CurrentQuestion.Options.Count)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(optionIndex),
+                $"Option index must be between 0 and {CurrentQuestion.Options.Count - 1}.");
+        }
+
+        if (answers.Any(a => a.QuestionIndex == CurrentQuestionIndex && a.PlayerId == playerId))
+        {
+            throw new AlreadyAnsweredException(Code);
+        }
     }
 
     private void ValidateLiveRoom(Guid deckId, int maxPlayers, List<Question> questionList)
