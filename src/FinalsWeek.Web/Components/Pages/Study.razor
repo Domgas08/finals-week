@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @using FinalsWeek.Core
 @using FinalsWeek.Application
+@inject CurrentUser CurrentUser
 @inject ISessionStore SessionStore
 @inject IDeckStore DeckStore
 @inject NavigationManager Navigation
@@ -98,6 +99,11 @@ else
     protected override async Task OnParametersSetAsync()
     {
         session = await SessionStore.FindAsync(SessionId);
+        if (session != null && session.DeckId != DemoDeck.Id && await CurrentUser.GetIdAsync() == null){
+            var returnUrl = Uri.EscapeDataString("/study/" + SessionId);
+            Navigation.NavigateTo($"/login?returnUrl={returnUrl}");
+            return;
+        }
         ShowCurrentQuestion();
     }
 

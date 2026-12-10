@@ -1,0 +1,12 @@
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized()
+    {
+        var currentPage = Navigation.ToBaseRelativePath(Navigation.Uri);
+
+        var returnUrl = Uri.EscapeDataString("/" + currentPage);
+
+        Navigation.NavigateTo($"/login?returnUrl={returnUrl}");
+    }
+}
