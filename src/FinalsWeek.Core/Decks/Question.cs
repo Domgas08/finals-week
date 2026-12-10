@@ -87,7 +87,7 @@ public record Question
     {
         if (options is null)
         {
-             throw new ArgumentNullException(nameof(options));
+            throw new ArgumentNullException(nameof(options));
         }
 
         if (options.Count < 2 || options.Count > 6)

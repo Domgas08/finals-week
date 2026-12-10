@@ -1,6 +1,5 @@
 namespace FinalsWeek.Application;
 
-
 using FinalsWeek.Core;
 
 public class CsvImporter : IQuestionImporter
@@ -9,6 +8,33 @@ public class CsvImporter : IQuestionImporter
         "Prompt,Option1,Option2,Option3,Option4,Option5,Option6,CorrectIndex,Topic,TimeLimitSeconds";
 
     public string Extension => ".csv";
+
+    public async Task<ImportResult> ImportAsync(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+
+        using var reader = new StreamReader(stream, leaveOpen: true);
+
+        var header = await reader.ReadLineAsync();
+
+        if (header is null)
+        {
+            return new ImportResult(
+                [],
+                [],
+                "The CSV file is empty.");
+        }
+
+        if (!string.Equals(header.Trim(), ExpectedHeader, StringComparison.OrdinalIgnoreCase))
+        {
+            return new ImportResult(
+                [],
+                [],
+                "The CSV header is invalid.");
+        }
+
+        return await ImportPipeline.RunAsync(ReadRowsAsync(reader), ToQuestion);
+    }
 
     private static async IAsyncEnumerable<NumberedRow<string>> ReadRowsAsync(StreamReader reader)
     {
@@ -76,33 +102,6 @@ public class CsvImporter : IQuestionImporter
             timeLimitSeconds);
 
         return question;
-    }
-
-    public async Task<ImportResult> ImportAsync(Stream stream)
-    {
-        ArgumentNullException.ThrowIfNull(stream);
-
-        using var reader = new StreamReader(stream, leaveOpen: true);
-
-        var header = await reader.ReadLineAsync();
-
-        if (header is null)
-        {
-            return new ImportResult(
-                [],
-                [],
-                "The CSV file is empty.");
-        }
-
-        if (!string.Equals(header.Trim(), ExpectedHeader, StringComparison.OrdinalIgnoreCase))
-        {
-            return new ImportResult(
-                [],
-                [],
-                "The CSV header is invalid.");
-        }
-
-        return await ImportPipeline.RunAsync(ReadRowsAsync(reader), ToQuestion);
     }
 
     private static List<string> ParseCsvLine(string line)

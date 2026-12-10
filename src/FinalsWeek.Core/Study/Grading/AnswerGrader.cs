@@ -2,7 +2,7 @@ namespace FinalsWeek.Core;
 
 public static class AnswerGrader
 {
-// TODO: when more structure is analyzed - implement Time and Credit into grader
+    // TODO: when more structure is analyzed - implement Time and Credit into grader
     private const int BasePoints = 100;
 
     public static AnswerGrading Grade(Question question, int selectedIndex, TimeSpan? responseTime = null, bool allowPartialCredit = false)
