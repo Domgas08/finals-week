@@ -1,5 +1,6 @@
 @page "/study/{SessionId:guid}"
 @rendermode InteractiveServer
+@attribute [Authorize]
 @using FinalsWeek.Core
 @using FinalsWeek.Application
 @inject ISessionStore SessionStore
