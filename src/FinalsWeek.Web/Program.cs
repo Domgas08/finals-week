@@ -4,6 +4,7 @@ using FinalsWeek.Web.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using FinalsWeek.Web;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -111,4 +112,14 @@ app.MapPost("/logout", async (SignInManager<AppUser> signInManager, [FromForm] s
     return Results.LocalRedirect(string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl);
 });
 
+app.MapHealthChecks("/health");
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+});
+
 app.Run();
+
+public partial class Program
+{
+}

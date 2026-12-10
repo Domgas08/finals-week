@@ -8,6 +8,8 @@ public class PostgresFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
 
+    public string ConnectionString => container.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await container.StartAsync();
