@@ -113,27 +113,29 @@ public class LiveRoomAnswerTests
     }
 
     [Fact]
-    public void SubmitAnswer_UnknownPlayerId_ThrowsArgumentException()
+    public void SubmitAnswer_UnknownPlayerId_ThrowsPlayerNotInRoomException()
     {
         var room = CreateRoom();
         room.Join("Ona");
         room.Start(HostToken);
 
-        Assert.Throws<ArgumentException>(() =>
+        var ex = Assert.Throws<PlayerNotInRoomException>(() =>
             room.SubmitAnswer(Guid.NewGuid(), optionIndex: 0));
 
+        Assert.Equal(Code, ex.RoomCode);
         Assert.Empty(room.Answers);
     }
 
     [Fact]
-    public void SubmitAnswer_EmptyPlayerId_ThrowsArgumentException()
+    public void SubmitAnswer_EmptyPlayerId_ThrowsPlayerNotInRoomException()
     {
         var room = CreateRoom();
         room.Start(HostToken);
 
-        Assert.Throws<ArgumentException>(() =>
+        var ex = Assert.Throws<PlayerNotInRoomException>(() =>
             room.SubmitAnswer(Guid.Empty, optionIndex: 0));
 
+        Assert.Equal(Code, ex.RoomCode);
         Assert.Empty(room.Answers);
     }
 
