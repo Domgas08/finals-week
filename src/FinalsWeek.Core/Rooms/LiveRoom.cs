@@ -20,7 +20,7 @@ public class LiveRoom
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(questionList);
 
-        ValidateLiveRoom(deckId, settings.MaxPlayers, questionList);
+        ValidateLiveRoom(deckId, settings, questionList);
 
         Code = code;
         DeckId = deckId;
@@ -107,16 +107,21 @@ public class LiveRoom
         State = RoomState.Finished;
     }
 
-    private void ValidateLiveRoom(Guid deckId, int maxPlayers, List<Question> questionList)
+    private void ValidateLiveRoom(Guid deckId, RoomSettings settings, List<Question> questionList)
     {
         if (deckId == Guid.Empty)
         {
             throw new ArgumentException("Deck ID cannot be empty.", nameof(deckId));
         }
 
-        if (maxPlayers < 1)
+        if (settings.TimeLimitSeconds < 5)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxPlayers), "MaxPlayers must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(settings), "Time limit per question must be at least 5 seconds.");
+        }
+
+        if (settings.MaxPlayers < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(settings), "Maximum number of players must be at least 1.");
         }
 
         if (questionList.Count == 0)
