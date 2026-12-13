@@ -487,4 +487,17 @@ public class LiveRoomTests
         room.Start(HostToken);
         return room;
     }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(1)]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void Constructor_TimeLimitSecondsBelowFive_Throws(int timeLimitSeconds)
+    {
+        var settings = DefaultSettings with { TimeLimitSeconds = timeLimitSeconds };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new LiveRoom(Code, Guid.NewGuid(), HostToken, settings, CreateQuestions(1)));
+    }
 }
