@@ -143,7 +143,7 @@ public class LiveRoom
 
         if (playerId == Guid.Empty || !players.Any(p => p.Id == playerId))
         {
-            throw new ArgumentException("Player is not in this room.", nameof(playerId));
+            throw new PlayerNotInRoomException(Code);
         }
 
         if (optionIndex < 0 || optionIndex >= CurrentQuestion.Options.Count)
