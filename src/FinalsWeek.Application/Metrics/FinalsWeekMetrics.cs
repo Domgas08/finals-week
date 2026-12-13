@@ -15,7 +15,7 @@ public sealed class FinalsWeekMetrics
         ArgumentNullException.ThrowIfNull(meterFactory);
 
         meter = meterFactory.Create(MeterName);
-        playersJoined = meter.CreateCounter<long>(PlayersJoinedName, unit: "{player}", description: "How many players have successfuly joined");
+        playersJoined = meter.CreateCounter<long>(PlayersJoinedName, unit: "{player}", description: "How many players have successfully joined");
     }
 
     public void PlayerJoined() => playersJoined.Add(1);
