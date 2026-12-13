@@ -4,6 +4,7 @@
 @using FinalsWeek.Application
 @using FinalsWeek.Core
 @using FinalsWeek.Core.Exceptions
+@using FinalsWeek.Web.Components.Shared
 @inject RoomRegistry RoomRegistry
 
 <PageTitle>Join Room</PageTitle>
@@ -65,6 +66,7 @@ else
         <p class="text-muted">
             Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount
         </p>
+        <Countdown Deadline="snapshot.Deadline" />
         <h2>@snapshot.CurrentQuestion.Prompt</h2>
 
         @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)

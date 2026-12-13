@@ -42,14 +42,23 @@ public class RoomRegistry
         return Change(code, room => room.Join(displayName));
     }
 
+    private readonly TimeProvider timeProvider;
+
+    public RoomRegistry(TimeProvider timeProvider)
+    {
+        this.timeProvider = timeProvider;
+    }
+
     public PlayerAnswer SubmitAnswer(string code, Guid playerId, int optionIndex)
     {
-        return Change(code, room => room.SubmitAnswer(playerId, optionIndex));
+        var now = timeProvider.GetUtcNow();
+        return Change(code, room => room.SubmitAnswer(playerId, optionIndex, now));
     }
 
     public void Start(string code, string hostToken)
     {
-        Change(code, room => room.Start(hostToken));
+        var now = timeProvider.GetUtcNow();
+        Change(code, room => room.Start(hostToken, now));
     }
 
     public void End(string code, string hostToken)
@@ -59,7 +68,8 @@ public class RoomRegistry
 
     public void Next(string code, string hostToken)
     {
-        Change(code, room => room.Next(hostToken));
+        var now = timeProvider.GetUtcNow();
+        Change(code, room => room.Next(hostToken, now));
     }
 
     public RoomSnapshot GetSnapshot(string code)

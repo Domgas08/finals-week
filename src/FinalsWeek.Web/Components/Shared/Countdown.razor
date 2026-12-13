@@ -1,0 +1,44 @@
+@implements IDisposable
+@inject TimeProvider TimeProvider
+
+@if (Deadline is not null)
+{
+    <div class="fs-3 @(SecondsLeft <= 5 ? "text-danger" : string.Empty)">
+        @(SecondsLeft > 0 ? $"{SecondsLeft} s" : "Time's up")
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource cts = new();
+
+    [Parameter]
+    public DateTimeOffset? Deadline { get; set; }
+
+    private int SecondsLeft => Deadline is { } deadline
+        ? Math.Max(0, (int)Math.Ceiling((deadline - TimeProvider.GetUtcNow()).TotalSeconds))
+        : 0;
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+
+    protected override void OnInitialized() => _ = TickAsync();
+
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed, so the timer stops.
+        }
+    }
+}

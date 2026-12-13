@@ -5,6 +5,7 @@
 @using FinalsWeek.Application
 @using FinalsWeek.Core
 @using FinalsWeek.Core.Exceptions
+@using FinalsWeek.Web.Components.Shared
 @inject IDeckStore DeckStore
 @inject CurrentUser CurrentUser
 @inject RoomRegistry RoomRegistry
@@ -40,6 +41,7 @@ else
     {
         <p>Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount</p>
         <h2>@snapshot.CurrentQuestion.Prompt</h2>
+        <Countdown Deadline="snapshot.Deadline" />
     }
 
     <h3>Players (@snapshot.Players.Count)</h3>
