@@ -69,6 +69,8 @@ else
     private CreatedRoom? room;
     private RoomSnapshot? snapshot;
     private int maxPlayers = 10;
+    private int timeLimitSeconds = 20;
+    private bool shuffleQuestions;
     private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
@@ -86,8 +88,8 @@ else
         try
         {
             var settings = new RoomSettings(
-                TimeLimitSeconds: 20,
-                Shuffle: false,
+                TimeLimitSeconds: timeLimitSeconds,
+                Shuffle: shuffleQuestions,
                 AllowLateJoin: false,
                 MaxPlayers: maxPlayers);
 
