@@ -9,7 +9,9 @@ public class LiveRoomTests
     private const string HostToken = "host-secret";
     private const string Code = "ABC123";
 
-    private static readonly RoomSettings DefaultSettings = new(
+   private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+
+   private static readonly RoomSettings DefaultSettings = new(
         TimeLimitSeconds: 30,
         Shuffle: false,
         AllowLateJoin: false,
@@ -521,7 +523,6 @@ public class LiveRoomTests
         return room;
     }
 
-    private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     [Theory]
     [InlineData(4)]
     [InlineData(1)]
