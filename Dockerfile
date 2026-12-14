@@ -30,6 +30,11 @@ WORKDIR /app
 RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
     && chown -R app:app /home/app/.aspnet
 
+# curl is used by the healthcheck in deploy/docker-compose.prod.yml
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/publish .
 
 # Run as the non-root user that the .NET images provide.

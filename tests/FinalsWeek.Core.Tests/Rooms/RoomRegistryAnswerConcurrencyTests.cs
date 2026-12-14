@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using FinalsWeek.Application;
 using FinalsWeek.Core;
 using FinalsWeek.Core.Exceptions;
+using FinalsWeek.Core.Tests;
 using Xunit;
 
 public class RoomRegistryAnswerConcurrencyTests
@@ -18,7 +19,7 @@ public class RoomRegistryAnswerConcurrencyTests
     public async Task SubmitAnswer_ManyPlayersConcurrently_RecordsEveryPlayerAnswerSafely()
     {
         const int playerCount = 32;
-        var registry = new RoomRegistry(TimeProvider.System);
+        var registry = TestRooms.CreateRegistry();
         var created = CreateStartedRoom(registry, DefaultSettings with { MaxPlayers = playerCount }, questionCount: 2);
 
         var players = Enumerable.Range(1, playerCount)
@@ -53,7 +54,7 @@ public class RoomRegistryAnswerConcurrencyTests
     public async Task SubmitAnswer_SamePlayerConcurrentRace_AllowsOnlyOneAnswerAndRejectsDuplicates()
     {
         const int attempts = 16;
-        var registry = new RoomRegistry(TimeProvider.System);
+        var registry = TestRooms.CreateRegistry();
         var created = CreateStartedRoom(registry);
         var player = registry.Join(created.Code, "Ona");
 
@@ -91,7 +92,7 @@ public class RoomRegistryAnswerConcurrencyTests
     public async Task SubmitAnswer_ConcurrentSubmissionsAcrossQuestions_TracksPerQuestionAnswers()
     {
         const int playerCount = 12;
-        var registry = new RoomRegistry(TimeProvider.System);
+        var registry = TestRooms.CreateRegistry();
         var created = CreateStartedRoom(registry, DefaultSettings with { MaxPlayers = playerCount }, questionCount: 2);
 
         var players = Enumerable.Range(1, playerCount)

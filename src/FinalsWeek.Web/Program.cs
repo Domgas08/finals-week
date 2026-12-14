@@ -4,6 +4,8 @@ using FinalsWeek.Web.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using FinalsWeek.Web;
+using OpenTelemetry.Metrics;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +22,8 @@ builder.Services.AddScoped<ISessionStore, SqlSessionStore>();
 builder.Services.AddTransient<IQuestionImporter, JsonImporter>();
 builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<FinalsWeekMetrics>();
+
 builder.Services.AddTransient<IQuestionImporter, CsvImporter>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -55,6 +59,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<DemoDeckSeeder>();
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddMeter(FinalsWeekMetrics.MeterName)
+        .AddPrometheusExporter());
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>();
 
 var app = builder.Build();
 
@@ -103,10 +115,23 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+app.MapPrometheusScrapingEndpoint()
+    .RequireHost("localhost", "web");
+
 app.MapPost("/logout", async (SignInManager<AppUser> signInManager, [FromForm] string? returnUrl) =>
 {
     await signInManager.SignOutAsync();
     return Results.LocalRedirect(string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl);
 });
 
+app.MapHealthChecks("/health");
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+});
+
 app.Run();
+
+public partial class Program
+{
+}
