@@ -11,10 +11,11 @@ public class RoomRegistry
     private readonly ConcurrentDictionary<string, RoomEntry> rooms = new();
     private readonly FinalsWeekMetrics metrics;
 
-    public RoomRegistry(FinalsWeekMetrics metrics)
+    public RoomRegistry(FinalsWeekMetrics metrics, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(metrics);
         this.metrics = metrics;
+        this.timeProvider = timeProvider;
         metrics.ObserveActiveRooms(CountActiveRooms);
     }
 
@@ -53,11 +54,6 @@ public class RoomRegistry
     }
 
     private readonly TimeProvider timeProvider;
-
-    public RoomRegistry(TimeProvider timeProvider)
-    {
-        this.timeProvider = timeProvider;
-    }
 
     public PlayerAnswer SubmitAnswer(string code, Guid playerId, int optionIndex)
     {
