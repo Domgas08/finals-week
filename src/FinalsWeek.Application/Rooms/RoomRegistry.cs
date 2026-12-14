@@ -52,6 +52,11 @@ public class RoomRegistry
         return player;
     }
 
+    public PlayerAnswer SubmitAnswer(string code, Guid playerId, int optionIndex)
+    {
+        return Change(code, room => room.SubmitAnswer(playerId, optionIndex));
+    }
+
     public void Start(string code, string hostToken)
     {
         Change(code, room => room.Start(hostToken));
