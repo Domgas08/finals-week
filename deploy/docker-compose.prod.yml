@@ -36,6 +36,14 @@ services:
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-finals-week};Username=${POSTGRES_USER:-finalsuser};Password=${POSTGRES_PASSWORD}"
     volumes:
       - dp-keys:/home/app/.aspnet/DataProtection-Keys
+    # Docker calls /health/live every 30 s. After 3 failures in a row the
+    # container shows as "unhealthy" in docker ps. curl comes from the Dockerfile.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # Connects out to Cloudflare. Cloudflare serves https://<your subdomain>
   # and sends the traffic through this tunnel to http://web:8080.
