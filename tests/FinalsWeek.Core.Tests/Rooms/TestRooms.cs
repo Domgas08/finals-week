@@ -13,5 +13,5 @@ internal static class TestRooms
             .GetRequiredService<IMeterFactory>();
 
     public static RoomRegistry CreateRegistry(IMeterFactory? meterFactory = null) =>
-        new(new FinalsWeekMetrics(meterFactory ?? CreateMeterFactory()));
+        new(new FinalsWeekMetrics(meterFactory ?? CreateMeterFactory()), TimeProvider.System);
 }

@@ -4,6 +4,7 @@
 @using FinalsWeek.Application
 @using FinalsWeek.Core
 @using FinalsWeek.Core.Exceptions
+@using FinalsWeek.Web.Components.Shared
 @inject RoomRegistry RoomRegistry
 
 <PageTitle>Join a room</PageTitle>
@@ -86,6 +87,7 @@
             </div>
 
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
+            <Countdown Deadline="snapshot.Deadline" />
 
             <div class="fw-options">
                 @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
@@ -280,11 +282,20 @@
 
     private void RefreshSnapshot()
     {
-        if (subscribedCode is null) return;
+        if (subscribedCode is null)
+        {
+            return;
+        }
 
         try
         {
+            var previousIndex = snapshot?.CurrentQuestionIndex;
             snapshot = RoomRegistry.GetSnapshot(subscribedCode);
+
+            if (snapshot.CurrentQuestionIndex != previousIndex)
+            {
+                errorMessage = null;
+            }
         }
         catch (RoomNotFoundException)
         {

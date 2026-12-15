@@ -21,6 +21,7 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ISessionStore, SqlSessionStore>();
 builder.Services.AddTransient<IQuestionImporter, JsonImporter>();
 builder.Services.AddSingleton<RoomRegistry>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<FinalsWeekMetrics>();
 
 builder.Services.AddTransient<IQuestionImporter, CsvImporter>();

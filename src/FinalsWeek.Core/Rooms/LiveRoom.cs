@@ -9,6 +9,13 @@ public class LiveRoom
     private readonly List<RoomPlayer> players = [];
     private readonly List<PlayerAnswer> answers = [];
 
+    public DateTimeOffset? QuestionStartedAt { get; private set; }
+
+    public DateTimeOffset? CurrentDeadline =>
+        CurrentQuestion is not null && QuestionStartedAt is { } started
+            ? started.AddSeconds(Settings.TimeLimitSeconds)
+            : null;
+
     public LiveRoom(
         string code,
         Guid deckId,
@@ -67,7 +74,7 @@ public class LiveRoom
         return player;
     }
 
-    public void Start(string requestedHostToken)
+    public void Start(string requestedHostToken, DateTimeOffset now)
     {
         ValidateHostToken(requestedHostToken);
 
@@ -76,11 +83,12 @@ public class LiveRoom
             throw new InvalidRoomStateException(Code, State, "Start()");
         }
 
+        QuestionStartedAt = now;
         State = RoomState.InProgress;
         CurrentQuestionIndex = 0;
     }
 
-    public void Next(string requestedHostToken)
+    public void Next(string requestedHostToken, DateTimeOffset now)
     {
         ValidateHostToken(requestedHostToken);
 
@@ -95,6 +103,7 @@ public class LiveRoom
             return;
         }
 
+        QuestionStartedAt = now;
         CurrentQuestionIndex++;
     }
 
@@ -107,20 +116,26 @@ public class LiveRoom
             throw new InvalidRoomStateException(Code, State, "End()");
         }
 
+        QuestionStartedAt = null;
         State = RoomState.Finished;
     }
 
-    public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex)
+    public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
     {
-        ValidateSubmitAnswer(playerId, optionIndex);
+        ValidateSubmitAnswer(playerId, optionIndex, now);
 
-        var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, DateTimeOffset.UtcNow);
+        var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, now);
         answers.Add(answer);
         return answer;
     }
 
-    private void ValidateSubmitAnswer(Guid playerId, int optionIndex)
+    private void ValidateSubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
     {
+        if (CurrentDeadline is { } deadline && now > deadline)
+        {
+            throw new AnswerTooLateException(Code);
+        }
+
         if (State != RoomState.InProgress || CurrentQuestion is null)
         {
             throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");

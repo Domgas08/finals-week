@@ -11,10 +11,11 @@ public class RoomRegistry
     private readonly ConcurrentDictionary<string, RoomEntry> rooms = new();
     private readonly FinalsWeekMetrics metrics;
 
-    public RoomRegistry(FinalsWeekMetrics metrics)
+    public RoomRegistry(FinalsWeekMetrics metrics, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(metrics);
         this.metrics = metrics;
+        this.timeProvider = timeProvider;
         metrics.ObserveActiveRooms(CountActiveRooms);
     }
 
@@ -52,14 +53,18 @@ public class RoomRegistry
         return player;
     }
 
+    private readonly TimeProvider timeProvider;
+
     public PlayerAnswer SubmitAnswer(string code, Guid playerId, int optionIndex)
     {
-        return Change(code, room => room.SubmitAnswer(playerId, optionIndex));
+        var now = timeProvider.GetUtcNow();
+        return Change(code, room => room.SubmitAnswer(playerId, optionIndex, now));
     }
 
     public void Start(string code, string hostToken)
     {
-        Change(code, room => room.Start(hostToken));
+        var now = timeProvider.GetUtcNow();
+        Change(code, room => room.Start(hostToken, now));
     }
 
     public void End(string code, string hostToken)
@@ -69,7 +74,8 @@ public class RoomRegistry
 
     public void Next(string code, string hostToken)
     {
-        Change(code, room => room.Next(hostToken));
+        var now = timeProvider.GetUtcNow();
+        Change(code, room => room.Next(hostToken, now));
     }
 
     public RoomSnapshot GetSnapshot(string code)

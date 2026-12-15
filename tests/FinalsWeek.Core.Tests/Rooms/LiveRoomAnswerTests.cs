@@ -16,20 +16,19 @@ public class LiveRoomAnswerTests
         MaxPlayers: 10);
 
     [Fact]
-    public void SubmitAnswer_ValidOptionDuringInProgress_RecordsAnswerWithServerUtcTimestamp()
+    public void SubmitAnswer_ValidOptionDuringInProgress_RecordsAnswerWithGivenTime()
     {
         var room = CreateRoom();
         var player = room.Join("Ona");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
         var before = DateTimeOffset.UtcNow;
-        var answer = room.SubmitAnswer(player.Id, optionIndex: 2);
-        var after = DateTimeOffset.UtcNow;
+        var answer = room.SubmitAnswer(player.Id, optionIndex: 2, Now);
 
         Assert.Equal(player.Id, answer.PlayerId);
         Assert.Equal(0, answer.QuestionIndex);
         Assert.Equal(2, answer.OptionIndex);
-        Assert.InRange(answer.AnsweredAtUtc, before, after);
+        Assert.Equal(Now, answer.AnsweredAtUtc);
         Assert.Single(room.Answers);
         Assert.Same(answer, room.Answers[0]);
     }
@@ -39,11 +38,11 @@ public class LiveRoomAnswerTests
     {
         var room = CreateRoom();
         var player = room.Join("Ona");
-        room.Start(HostToken);
-        room.SubmitAnswer(player.Id, optionIndex: 1);
+        room.Start(HostToken, Now);
+        room.SubmitAnswer(player.Id, optionIndex: 1, Now);
 
         Assert.Throws<AlreadyAnsweredException>(() =>
-            room.SubmitAnswer(player.Id, optionIndex: 3));
+            room.SubmitAnswer(player.Id, optionIndex: 3, Now));
 
         Assert.Single(room.Answers);
     }
@@ -53,11 +52,11 @@ public class LiveRoomAnswerTests
     {
         var room = CreateRoom(questionCount: 2);
         var player = room.Join("Ona");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
-        var firstAnswer = room.SubmitAnswer(player.Id, optionIndex: 0);
-        room.Next(HostToken);
-        var secondAnswer = room.SubmitAnswer(player.Id, optionIndex: 2);
+        var firstAnswer = room.SubmitAnswer(player.Id, optionIndex: 0, Now);
+        room.Next(HostToken, Now);
+        var secondAnswer = room.SubmitAnswer(player.Id, optionIndex: 2, Now);
 
         Assert.Equal(0, firstAnswer.QuestionIndex);
         Assert.Equal(0, firstAnswer.OptionIndex);
@@ -72,10 +71,10 @@ public class LiveRoomAnswerTests
         var room = CreateRoom();
         var ona = room.Join("Ona");
         var jonas = room.Join("Jonas");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
-        var onaAnswer = room.SubmitAnswer(ona.Id, optionIndex: 0);
-        var jonasAnswer = room.SubmitAnswer(jonas.Id, optionIndex: 1);
+        var onaAnswer = room.SubmitAnswer(ona.Id, optionIndex: 0, Now);
+        var jonasAnswer = room.SubmitAnswer(jonas.Id, optionIndex: 1, Now);
 
         Assert.Equal(2, room.Answers.Count);
         Assert.Contains(onaAnswer, room.Answers);
@@ -89,7 +88,7 @@ public class LiveRoomAnswerTests
         var player = room.Join("Ona");
 
         var ex = Assert.Throws<InvalidRoomStateException>(() =>
-            room.SubmitAnswer(player.Id, optionIndex: 0));
+            room.SubmitAnswer(player.Id, optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.Lobby, room.State);
@@ -101,11 +100,11 @@ public class LiveRoomAnswerTests
     {
         var room = CreateRoom();
         var player = room.Join("Ona");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
         room.End(HostToken);
 
         var ex = Assert.Throws<InvalidRoomStateException>(() =>
-            room.SubmitAnswer(player.Id, optionIndex: 0));
+            room.SubmitAnswer(player.Id, optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.Finished, room.State);
@@ -117,10 +116,10 @@ public class LiveRoomAnswerTests
     {
         var room = CreateRoom();
         room.Join("Ona");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
         var ex = Assert.Throws<PlayerNotInRoomException>(() =>
-            room.SubmitAnswer(Guid.NewGuid(), optionIndex: 0));
+            room.SubmitAnswer(Guid.NewGuid(), optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Empty(room.Answers);
@@ -130,10 +129,10 @@ public class LiveRoomAnswerTests
     public void SubmitAnswer_EmptyPlayerId_ThrowsPlayerNotInRoomException()
     {
         var room = CreateRoom();
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
         var ex = Assert.Throws<PlayerNotInRoomException>(() =>
-            room.SubmitAnswer(Guid.Empty, optionIndex: 0));
+            room.SubmitAnswer(Guid.Empty, optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Empty(room.Answers);
@@ -147,10 +146,10 @@ public class LiveRoomAnswerTests
     {
         var room = CreateRoom();
         var player = room.Join("Ona");
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            room.SubmitAnswer(player.Id, optionIndex));
+            room.SubmitAnswer(player.Id, optionIndex, Now));
 
         Assert.Empty(room.Answers);
     }
@@ -165,4 +164,6 @@ public class LiveRoomAnswerTests
         RoomSettings? settings = null,
         int questionCount = 3) =>
         new(Code, Guid.NewGuid(), HostToken, settings ?? DefaultSettings, CreateQuestions(questionCount));
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 }

@@ -5,6 +5,7 @@
 @using FinalsWeek.Application
 @using FinalsWeek.Core
 @using FinalsWeek.Core.Exceptions
+@using FinalsWeek.Web.Components.Shared
 @inject IDeckStore DeckStore
 @inject CurrentUser CurrentUser
 @inject RoomRegistry RoomRegistry
@@ -79,6 +80,7 @@ else
                     <div style="width: @((snapshot.CurrentQuestionIndex + 1) * 100 / Math.Max(1, snapshot.QuestionCount))%"></div>
                 </div>
                 <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
+                <Countdown Deadline="snapshot.Deadline" />
                 <p class="fw-muted mb-0">Room code <strong class="text-body">@room.Code</strong></p>
             }
             else

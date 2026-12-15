@@ -134,4 +134,6 @@ public class RoomRegistryAnswerConcurrencyTests
         registry.Start(created.Code, created.HostToken);
         return created;
     }
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 }
