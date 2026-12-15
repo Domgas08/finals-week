@@ -250,11 +250,20 @@ else
 
     private void RefreshSnapshot()
     {
-        if (subscribedCode is null) return;
+        if (subscribedCode is null)
+        {
+            return;
+        }
 
         try
         {
+            var previousIndex = snapshot?.CurrentQuestionIndex;
             snapshot = RoomRegistry.GetSnapshot(subscribedCode);
+
+            if (snapshot.CurrentQuestionIndex != previousIndex)
+            {
+                errorMessage = null;
+            }
         }
         catch (RoomNotFoundException)
         {
