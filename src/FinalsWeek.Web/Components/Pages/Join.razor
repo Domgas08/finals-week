@@ -6,93 +6,125 @@
 @using FinalsWeek.Core.Exceptions
 @inject RoomRegistry RoomRegistry
 
-<PageTitle>Join Room</PageTitle>
+<PageTitle>Join a room</PageTitle>
 
-<h1>Join a Room</h1>
+<div class="fw-narrow" style="max-width: 560px;">
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            <div>@errorMessage</div>
+            @if (showLink)
+            {
+                <div class="mt-2">
+                    <a href="/" class="alert-link">Back to home</a>
+                </div>
+            }
+        </div>
+    }
 
-@if (!string.IsNullOrWhiteSpace(errorMessage))
-{
-    <div class="alert alert-danger" role="alert">
-        <div>@errorMessage</div>
-        @if (showLink)
+    @if (snapshot is null)
+    {
+        <div class="fw-card fw-card-lg">
+            <span class="fw-chip fw-chip-live mb-3">Live room</span>
+            <h1 class="mb-1">Join a room</h1>
+            <p class="fw-muted mb-4">Type the code the host is showing.</p>
+
+            <div class="mb-3">
+                <label for="roomCode" class="form-label">Room code</label>
+                <input id="roomCode"
+                       type="text"
+                       class="form-control form-control-lg text-uppercase fw-display fw-bold"
+                       style="letter-spacing: 0.3rem; font-size: 1.6rem;"
+                       maxlength="6"
+                       autocomplete="off"
+                       @bind="roomCode"
+                       placeholder="ABC234" />
+            </div>
+
+            <div class="mb-4">
+                <label for="playerName" class="form-label">Your name</label>
+                <input id="playerName"
+                       type="text"
+                       class="form-control form-control-lg"
+                       @bind="playerName"
+                       placeholder="How others will see you" />
+            </div>
+
+            <button type="button" class="btn btn-live-solid btn-lg w-100" @onclick="JoinRoom">
+                Join room
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="fw-card d-flex justify-content-between align-items-center mb-3 py-3">
+            <span class="fw-display fw-bold fs-5" style="letter-spacing: 0.2rem;">@snapshot.Code</span>
+            <span class="d-flex align-items-center gap-2 fw-semibold">
+                <span class="fw-avatar" style="width: 30px; height: 30px; font-size: 0.8rem;" aria-hidden="true">@((joinedPlayer?.DisplayName ?? "?").Substring(0, 1).ToUpperInvariant())</span>
+                @joinedPlayer?.DisplayName
+            </span>
+        </div>
+
+        @if (snapshot.State == RoomState.Lobby)
         {
-            <div class="mt-2">
-                <a href="/" class="alert-link">Back to home</a>
+            <div class="fw-card fw-card-lg fw-empty">
+                <div class="spinner-border mb-3" style="color: var(--fw-live);" role="status" aria-hidden="true"></div>
+                <h2>You're in!</h2>
+                <p class="mb-0">Waiting for the host to start the game.</p>
             </div>
         }
-    </div>
-}
-
-@if (snapshot is null)
-{
-    <div class="mb-3">
-        <label for="roomCode" class="form-label">Room code</label>
-        <input id="roomCode"
-               type="text"
-               class="form-control"
-               @bind="roomCode"
-               placeholder="e.g. ABC234" />
-    </div>
-
-    <div class="mb-3">
-        <label for="playerName" class="form-label">Your name</label>
-        <input id="playerName"
-               type="text"
-               class="form-control"
-               @bind="playerName"
-               placeholder="Enter your name" />
-    </div>
-
-    <button type="button" class="btn btn-primary" @onclick="JoinRoom">
-        Join room
-    </button>
-}
-else
-{
-    <div class="alert alert-info">
-        Room <strong>@snapshot.Code</strong> — joined as <strong>@joinedPlayer?.DisplayName</strong>
-    </div>
-
-    @if (snapshot.State == RoomState.Lobby)
-    {
-        <p class="lead">Waiting for host...</p>
-    }
-    else if (snapshot.State == RoomState.InProgress && snapshot.CurrentQuestion is not null)
-    {
-        var hasAnsweredCurrentQuestion = HasAnsweredCurrentQuestion();
-        var selectedOptionIndex = GetSelectedOptionIndexForCurrentQuestion();
-
-        <p class="text-muted">
-            Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount
-        </p>
-        <h2>@snapshot.CurrentQuestion.Prompt</h2>
-
-        @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
+        else if (snapshot.State == RoomState.InProgress && snapshot.CurrentQuestion is not null)
         {
-            var optionIndex = i;
-            var optionText = snapshot.CurrentQuestion.Options[i];
-            var isSelected = selectedOptionIndex == optionIndex;
+            var hasAnsweredCurrentQuestion = HasAnsweredCurrentQuestion();
+            var selectedOptionIndex = GetSelectedOptionIndexForCurrentQuestion();
 
-            <div class="mb-2">
-                <button type="button"
-                        class="btn @(isSelected ? "btn-primary" : "btn-light border")"
-                        disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
-                        @onclick="() => SelectAnswer(optionIndex)">
-                    @optionText
-                </button>
+            <p class="fw-muted small fw-semibold mb-2">
+                Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount
+            </p>
+            <div class="fw-progress mb-3">
+                <div style="width: @((snapshot.CurrentQuestionIndex + 1) * 100 / Math.Max(1, snapshot.QuestionCount))%"></div>
+            </div>
+
+            <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
+
+            <div class="fw-options">
+                @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
+                {
+                    var optionIndex = i;
+                    var optionText = snapshot.CurrentQuestion.Options[i];
+                    var isSelected = selectedOptionIndex == optionIndex;
+
+                    <button type="button"
+                            class="fw-option @(isSelected ? "is-selected" : string.Empty)"
+                            disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
+                            @onclick="() => SelectAnswer(optionIndex)">
+                        <span class="fw-option-letter">@((char)('A' + optionIndex))</span>
+                        @optionText
+                    </button>
+                }
+            </div>
+
+            @if (hasAnsweredCurrentQuestion)
+            {
+                <div class="fw-feedback alert-info mt-3" role="status">
+                    Answer locked in. Waiting for the next question...
+                </div>
+            }
+            else
+            {
+                <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
+            }
+        }
+        else if (snapshot.State == RoomState.Finished)
+        {
+            <div class="fw-card fw-card-lg fw-empty">
+                <h2>Game over</h2>
+                <p>Thanks for playing! Ask the host to start a new room for another round.</p>
+                <a class="btn btn-secondary" href="/">Back to home</a>
             </div>
         }
-
-        @if (hasAnsweredCurrentQuestion)
-        {
-            <p class="mt-3">Answer submitted! Waiting for next question...</p>
-        }
     }
-    else if (snapshot.State == RoomState.Finished)
-    {
-        <h2>Session finished.</h2>
-    }
-}
+</div>
 
 @code {
     private string roomCode = string.Empty;

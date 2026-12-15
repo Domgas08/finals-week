@@ -9,43 +9,54 @@
 
 <PageTitle>Create deck</PageTitle>
 
-<h1>Create deck</h1>
+<div class="fw-narrow">
+    <a class="fw-back" href="/decks">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        My decks
+    </a>
 
-<EditForm Model="@form" OnSubmit="@SubmitForm">
-    <div class="mb-3">
-        <label class="form-label">Title</label>
-        <InputText class="form-control" @bind-Value="form.Title" />
+    <div class="fw-card fw-card-lg">
+        <h1 class="mb-1">Create a deck</h1>
+        <p class="fw-muted mb-4">You can add questions or import a file right after.</p>
 
-        @if (error is not null)
-        {
-            <div class="text-danger">@error</div>
-        }
+        <EditForm Model="@form" OnSubmit="@SubmitForm">
+            <div class="mb-3">
+                <label class="form-label" for="deckTitle">Title</label>
+                <InputText id="deckTitle" class="form-control form-control-lg" @bind-Value="form.Title" placeholder="e.g. Software Engineering" />
+
+                @if (error is not null)
+                {
+                    <div class="text-danger small mt-1">@error</div>
+                }
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="deckCourse">Course code (optional)</label>
+                <InputText id="deckCourse" class="form-control" @bind-Value="form.CourseCode" placeholder="e.g. PSI" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="deckDescription">Description (optional)</label>
+                <InputTextArea id="deckDescription" class="form-control" rows="3" @bind-Value="form.Description" />
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label" for="deckVisibility">Visibility</label>
+                <InputSelect id="deckVisibility" class="form-select" @bind-Value="form.Visibility">
+                    <option value="@Visibility.Private">Private: only you</option>
+                    <option value="@Visibility.Public">Public: other users can open it</option>
+                </InputSelect>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary btn-lg" disabled="@saving">
+                    @(saving ? "Creating..." : "Create deck")
+                </button>
+                <a class="btn btn-secondary btn-lg" href="/decks">Cancel</a>
+            </div>
+        </EditForm>
     </div>
-
-    <div class="mb-3">
-        <label class="form-label">Course code</label>
-        <InputText class="form-control" @bind-Value="form.CourseCode" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Description</label>
-        <InputTextArea class="form-control" @bind-Value="form.Description" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Visibility</label>
-        <InputSelect class="form-select" @bind-Value="form.Visibility">
-            <option value="@Visibility.Private">Private</option>
-            <option value="@Visibility.Public">Public</option>
-        </InputSelect>
-    </div>
-
-    <button type="submit" class="btn btn-primary" disabled="@saving">
-        @(saving ? "Creating..." : "Create")
-    </button>
-
-    <a class="ms-2" href="/decks">Cancel</a>
-</EditForm>
+</div>
 
 @code {
     private CreateDeckForm form = new();
