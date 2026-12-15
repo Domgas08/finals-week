@@ -10,28 +10,32 @@
 
 @if (isLoading)
 {
-    <p>Loading the demo deck...</p>
+    <p class="fw-muted">Loading the demo deck...</p>
 }
 else if (deck is null)
 {
-    <h1>Demo not available</h1>
-    <p>The demo deck could not be loaded. Please try again later.</p>
-    <a href="/">Back to home</a>
+    <div class="fw-card fw-empty">
+        <h2>Demo not available</h2>
+        <p>The demo deck could not be loaded. Please try again later.</p>
+        <a class="btn btn-secondary" href="/">Back to home</a>
+    </div>
 }
 else
 {
-    <div class="card" style="max-width: 40rem;">
-        <div class="card-body">
-            <span class="badge text-bg-secondary mb-2">Demo deck</span>
-            <h1 class="h3">@deck.Title</h1>
-            <p>@deck.Description</p>
-            <p class="text-muted">
-                @deck.Questions.Count questions - @string.Join(", ", Topics)
-            </p>
+    <div class="fw-narrow">
+        <div class="fw-card fw-card-lg">
+            <span class="fw-chip mb-3">Demo deck</span>
+            <h1>@deck.Title</h1>
+            <p class="fs-5 fw-muted">@deck.Description</p>
+            <div class="fw-meta mb-4">
+                <span>@deck.Questions.Count questions</span>
+                <span>@string.Join(", ", Topics)</span>
+            </div>
 
             <button class="btn btn-primary btn-lg" @onclick="StartAsync" disabled="@starting">
                 @(starting ? "Starting..." : "Start studying")
             </button>
+            <p class="fw-muted small mt-3 mb-0">No account needed.</p>
         </div>
     </div>
 }
