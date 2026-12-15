@@ -8,85 +8,110 @@
 
 <PageTitle>Add question</PageTitle>
 
-@if (deck is null || !deck.CanBeEdited(userId))
-{
-    <h1>Deck not found</h1>
-}
-else
-{
-    <h1>Add question to @deck.Title</h1>
+<div class="fw-narrow">
+    <a class="fw-back" href="@($"/decks/{DeckId}")">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Back to deck
+    </a>
 
-    <div class="mb-3">
-        <label class="form-label">Question</label>
-        <input class="form-control" @bind="prompt" />
-    </div>
-
-    <h5>Answer options</h5>
-
-    @for (var i = 0; i < options.Count; i++)
+    @if (deck is null || !deck.CanBeEdited(userId))
     {
-        var index = i;
-
-        <div class="d-flex align-items-center gap-2 mb-2">
-            <input type="radio"
-                   name="correctOption"
-                   checked="@(correctIndex == index)"
-                   @onchange="() => correctIndex = index" />
-
-            <input class="form-control"
-                   @bind="options[index]"
-                   placeholder="@($"Option {index + 1}")" />
-
-            @if (options.Count > 2)
-            {
-                <button type="button"
-                        class="btn btn-outline-danger"
-                        @onclick="() => RemoveOption(index)">
-                    Remove
-                </button>
-            }
+        <div class="fw-card fw-empty">
+            <h2>Deck not found</h2>
+            <p>It may have been removed, or you can't edit it.</p>
+            <a class="btn btn-secondary" href="/decks">Back to decks</a>
         </div>
     }
-
-    @if (options.Count < 6)
+    else
     {
-        <button type="button"
-                class="btn btn-outline-secondary mb-3"
-                @onclick="AddOption">
-            Add option
-        </button>
+        <div class="fw-card fw-card-lg">
+            <h1 class="mb-1">Add a question</h1>
+            <p class="fw-muted mb-4">to <strong class="text-body">@deck.Title</strong></p>
+
+            <div class="mb-4">
+                <label class="form-label" for="prompt">Question</label>
+                <input id="prompt" class="form-control form-control-lg" @bind="prompt" placeholder="What do you want to ask?" />
+            </div>
+
+            <fieldset class="mb-3">
+                <legend class="form-label mb-1">Answer options</legend>
+                <p class="fw-muted small mb-2">Select the circle next to the correct answer.</p>
+
+                @for (var i = 0; i < options.Count; i++)
+                {
+                    var index = i;
+
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <input type="radio"
+                               class="form-check-input mt-0 flex-shrink-0"
+                               style="width: 1.4rem; height: 1.4rem;"
+                               name="correctOption"
+                               aria-label="@($"Option {index + 1} is correct")"
+                               checked="@(correctIndex == index)"
+                               @onchange="() => correctIndex = index" />
+
+                        <span class="fw-option-letter" aria-hidden="true">@((char)('A' + index))</span>
+
+                        <input class="form-control"
+                               @bind="options[index]"
+                               aria-label="@($"Option {index + 1}")"
+                               placeholder="@($"Option {index + 1}")" />
+
+                        @if (options.Count > 2)
+                        {
+                            <button type="button"
+                                    class="btn btn-danger-outline"
+                                    aria-label="@($"Remove option {index + 1}")"
+                                    @onclick="() => RemoveOption(index)">
+                                Remove
+                            </button>
+                        }
+                    </div>
+                }
+
+                @if (options.Count < 6)
+                {
+                    <button type="button"
+                            class="btn btn-secondary btn-sm mt-1"
+                            @onclick="AddOption">
+                        + Add option
+                    </button>
+                }
+            </fieldset>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-8">
+                    <label class="form-label" for="topic">Topic (optional)</label>
+                    <input id="topic" class="form-control" @bind="topic" placeholder="e.g. LINQ" />
+                </div>
+                <div class="col-12 col-sm-4">
+                    <label class="form-label" for="timeLimit">Time limit (seconds)</label>
+                    <input id="timeLimit" type="number" min="5" class="form-control" @bind="timeLimitSeconds" />
+                </div>
+            </div>
+
+            @if (error is not null)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+
+            @if (success is not null)
+            {
+                <div class="alert alert-success">@success</div>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button"
+                        class="btn btn-primary btn-lg"
+                        disabled="@saving"
+                        @onclick="SubmitQuestion">
+                    @(saving ? "Saving..." : "Add question")
+                </button>
+                <a class="btn btn-secondary btn-lg" href="@($"/decks/{DeckId}")">Done</a>
+            </div>
+        </div>
     }
-
-    <div class="mb-3">
-        <label class="form-label">Topic (optional)</label>
-        <input class="form-control" @bind="topic" />
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Time limit (seconds)</label>
-        <input type="number"
-               min="5"
-               class="form-control"
-               @bind="timeLimitSeconds" />
-    </div>
-
-    @if (error is not null)
-    {
-        <p class="text-danger">@error</p>
-    }
-
-    @if (success is not null)
-    {
-        <p class="text-success">@success</p>
-    }
-
-    <button type="button"
-            class="btn btn-primary"
-            disabled="@saving"
-            @onclick="SubmitQuestion">
-        @(saving ? "Saving..." : "Add question")
-    </button>
-}
+</div>
 
 @code {
     [Parameter]
