@@ -47,6 +47,20 @@ public class SqlDeckStoreTests
     }
 
     [Fact]
+    public async Task GetPublicByOthersAsync_ReturnsOnlyOtherUsersPublicDecks()
+    {
+        var store = this.NewStore();
+        await store.AddAsync(new Deck("Alice private"), Alice);
+        await store.AddAsync(new Deck("Alice public", visibility: Visibility.Public), Alice);
+        await store.AddAsync(new Deck("Bob private"), Bob);
+        await store.AddAsync(new Deck("Bob public", visibility: Visibility.Public), Bob);
+
+        var decks = await this.NewStore().GetPublicByOthersAsync(Alice);
+
+        Assert.Equal(new[] { "Bob public" }, decks.Select(d => d.Title));
+    }
+
+    [Fact]
     public async Task GetByIdAsync_SomeoneElsesPrivateDeck_ReturnsNull()
     {
         var deck = new Deck("Alice private", visibility: Visibility.Private);
