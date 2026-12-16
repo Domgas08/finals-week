@@ -6,7 +6,7 @@ using Testcontainers.PostgreSql;
 
 public class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
+    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("mirror.gcr.io/library/postgres:17").Build();
 
     public string ConnectionString => container.GetConnectionString();
 
