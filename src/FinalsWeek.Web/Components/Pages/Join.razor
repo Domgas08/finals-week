@@ -90,7 +90,7 @@
 
             @if (snapshot.Phase == QuestionPhase.Answering)
             {
-                <Countdown Deadline="snapshot.Phase == QuestionPhase.Answering ? snapshot.Deadline : null" OnExpired="OnTimeUp" />
+                <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
 
                 <div class="fw-options">
                     @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)

@@ -1,6 +1,5 @@
 namespace FinalsWeek.Core;
 
-using System.Reflection.Metadata;
 using FinalsWeek.Core.Exceptions;
 
 public class LiveRoom
@@ -151,17 +150,6 @@ public class LiveRoom
         return false;
     }
 
-    public IReadOnlyList<PlayerScore> GetScoreboard()
-    {
-        return players
-            .Select(p => new PlayerScore(p.Id, p.DisplayName, answers
-                .Where(a => a.PlayerId == p.Id)
-                .Sum(a => AnswerGrader.Grade(questions[a.QuestionIndex], a.OptionIndex).PointsAwarded)))
-            .OrderByDescending(s => s.Points)
-            .ThenBy(s => s.DisplayName)
-            .ToList();
-    }
-
     public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
     {
         ValidateSubmitAnswer(playerId, optionIndex, now);
@@ -181,12 +169,12 @@ public class LiveRoom
 
         if (State != RoomState.InProgress || CurrentQuestion is null)
         {
-            throw new AnswerTooLateException(Code);
+            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
         }
 
         if (Phase != QuestionPhase.Answering)
         {
-            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+            throw new AnswerTooLateException(Code);
         }
 
         if (playerId == Guid.Empty || !players.Any(p => p.Id == playerId))

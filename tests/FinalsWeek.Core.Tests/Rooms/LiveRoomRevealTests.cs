@@ -131,7 +131,7 @@ public class LiveRoomRevealTests
         room.Start(HostToken, Now);
         room.Next(HostToken, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() =>
+        Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now.AddSeconds(5)));
 
         Assert.Empty(room.Answers);
@@ -146,75 +146,8 @@ public class LiveRoomRevealTests
         room.Next(HostToken, Now);
         room.Next(HostToken, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() =>
+        Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now.AddSeconds(5)));
-    }
-
-    [Fact]
-    public void GetScoreboard_OrdersByPointsDescending()
-    {
-        var room = CreateRoom();
-        var ona = room.Join("Ona");
-        var zita = room.Join("Zita");
-        room.Start(HostToken, Now);
-
-        room.SubmitAnswer(ona.Id, optionIndex: 1, Now.AddSeconds(1));
-        room.SubmitAnswer(zita.Id, optionIndex: 0, Now.AddSeconds(2));
-
-        var scoreboard = room.GetScoreboard();
-
-        Assert.Equal(2, scoreboard.Count);
-        Assert.Equal("Zita", scoreboard[0].DisplayName);
-        Assert.Equal(100, scoreboard[0].Points);
-        Assert.Equal("Ona", scoreboard[1].DisplayName);
-        Assert.Equal(0, scoreboard[1].Points);
-    }
-
-    [Fact]
-    public void GetScoreboard_EqualPoints_OrdersByName()
-    {
-        var room = CreateRoom();
-        room.Join("Zita");
-        room.Join("Ona");
-        room.Start(HostToken, Now);
-
-        var scoreboard = room.GetScoreboard();
-
-        Assert.Equal(["Ona", "Zita"], scoreboard.Select(s => s.DisplayName));
-    }
-
-    [Fact]
-    public void GetScoreboard_AddsPointsAcrossQuestions()
-    {
-        var room = CreateRoom(questionCount: 2);
-        var ona = room.Join("Ona");
-        room.Start(HostToken, Now);
-
-        room.SubmitAnswer(ona.Id, optionIndex: 0, Now.AddSeconds(1));
-        AdvanceToNextQuestion(room, Now.AddSeconds(10));
-        room.SubmitAnswer(ona.Id, optionIndex: 0, Now.AddSeconds(11));
-
-        var score = Assert.Single(room.GetScoreboard());
-        Assert.Equal(ona.Id, score.PlayerId);
-        Assert.Equal(200, score.Points);
-    }
-
-    [Fact]
-    public void GetScoreboard_PlayerWhoNeverAnswered_HasZeroPoints()
-    {
-        var room = CreateRoom();
-        room.Join("Ona");
-        room.Start(HostToken, Now);
-
-        var score = Assert.Single(room.GetScoreboard());
-        Assert.Equal(0, score.Points);
-    }
-
-    private static void AdvanceToNextQuestion(LiveRoom room, DateTimeOffset now)
-    {
-        room.Next(HostToken, now);
-        room.Next(HostToken, now);
-        room.Next(HostToken, now);
     }
 
     private static Question CreateQuestion(int number = 1) =>
