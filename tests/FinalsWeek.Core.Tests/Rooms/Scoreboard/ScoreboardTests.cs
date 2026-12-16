@@ -100,14 +100,14 @@ public class ScoreboardTests
         room.SubmitAnswer(aliceId, room.CurrentQuestion!.CorrectIndex, room.QuestionStartedAt!.Value);
         Assert.Equal(1, room.Scoreboard.GetStreak(aliceId, 0));
 
-        room.Next(HostToken, BaseTime.AddSeconds(20));
+        AdvanceToNextQuestion(room, BaseTime.AddSeconds(20));
         room.SubmitAnswer(aliceId, room.CurrentQuestion!.CorrectIndex, room.QuestionStartedAt!.Value);
         Assert.Equal(2, room.Scoreboard.GetStreak(aliceId, 1));
 
-        room.Next(HostToken, BaseTime.AddSeconds(40));
+        AdvanceToNextQuestion(room, BaseTime.AddSeconds(40));
         Assert.Equal(0, room.Scoreboard.GetStreak(aliceId, 2));
 
-        room.Next(HostToken, BaseTime.AddSeconds(60));
+        AdvanceToNextQuestion(room, BaseTime.AddSeconds(60));
         room.SubmitAnswer(aliceId, room.CurrentQuestion!.CorrectIndex, room.QuestionStartedAt!.Value);
         Assert.Equal(1, room.Scoreboard.GetStreak(aliceId, 3));
 
@@ -137,16 +137,15 @@ public class ScoreboardTests
     }
 
     [Fact]
-    public void GetStreak_WhenCurrentQuestionDeadlineHasPassedWithoutAnswer_ReturnsZero()
+    public void GetStreak_WhenQuestionSkippedWithoutAnswer_ReturnsZero()
     {
-        DateTimeOffset q0Start = DateTimeOffset.UtcNow.AddSeconds(-30);
-        LiveRoom room = CreateStartedRoom(questionCount: 2, timeLimitSeconds: 10, q0Start, "Alice");
+        LiveRoom room = CreateStartedRoom(questionCount: 2, timeLimitSeconds: 10, BaseTime, "Alice");
         Guid aliceId = room.Players[0].Id;
 
-        room.SubmitAnswer(aliceId, room.CurrentQuestion!.CorrectIndex, q0Start);
+        room.SubmitAnswer(aliceId, room.CurrentQuestion!.CorrectIndex, BaseTime);
         Assert.Equal(1, room.Scoreboard.GetStreak(aliceId, 0));
 
-        room.Next(HostToken, DateTimeOffset.UtcNow.AddSeconds(-15));
+        AdvanceToNextQuestion(room, BaseTime.AddSeconds(15));
 
         Assert.Equal(0, room.Scoreboard.GetStreak(aliceId, 1));
     }
@@ -164,7 +163,7 @@ public class ScoreboardTests
         room.SubmitAnswer(aliceId, q0Correct, q0Start);
         room.SubmitAnswer(bobId, q0Correct, q0Start);
 
-        room.Next(HostToken, q0Start.AddSeconds(20));
+        AdvanceToNextQuestion(room, q0Start.AddSeconds(20));
         int q1Correct = room.CurrentQuestion!.CorrectIndex;
         int q1Wrong = (q1Correct + 1) % 4;
         DateTimeOffset q1Start = room.QuestionStartedAt!.Value;
@@ -199,6 +198,21 @@ public class ScoreboardTests
                 Assert.Equal(1, e.CorrectCount);
                 Assert.Equal(1, e.AnsweredCount);
             });
+    }
+
+    private static void AdvanceToNextQuestion(LiveRoom room, DateTimeOffset nextStartTime)
+    {
+        if (room.Phase == QuestionPhase.Answering)
+        {
+            room.Next(HostToken, nextStartTime);
+        }
+
+        if (room.Phase == QuestionPhase.Reveal)
+        {
+            room.Next(HostToken, nextStartTime);
+        }
+
+        room.Next(HostToken, nextStartTime);
     }
 
     private static LiveRoom CreateStartedRoom(

@@ -3,7 +3,7 @@ namespace FinalsWeek.Core;
 public sealed class Scoreboard
 {
     private readonly List<AnswerScore> scores = [];
-    private LiveRoom? room;
+    private readonly LiveRoom room;
 
     public IReadOnlyList<AnswerScore> Scores => scores.AsReadOnly();
 
@@ -17,7 +17,7 @@ public sealed class Scoreboard
     {
         ArgumentNullException.ThrowIfNull(answer);
 
-        if (room is null || answer.QuestionIndex < 0 || answer.QuestionIndex >= room.Questions.Count)
+        if (answer.QuestionIndex < 0 || answer.QuestionIndex >= room.Questions.Count)
         {
             return;
         }
@@ -65,16 +65,12 @@ public sealed class Scoreboard
         return streak;
     }
 
-    public ScoreboardView GetCurrentQuestionView(DateTimeOffset? asOfUtc = null)
+    public ScoreboardView GetCurrentQuestionView()
     {
-        if (room is null || room.CurrentQuestionIndex < 0)
+        if (room.CurrentQuestionIndex < 0)
         {
-            return ScoreboardView.Empty(room?.CurrentQuestionIndex ?? -1);
+            return ScoreboardView.Empty(room.CurrentQuestionIndex);
         }
-
-        DateTimeOffset now = asOfUtc ?? DateTimeOffset.UtcNow;
-        bool isExpired = room.State == RoomState.Finished ||
-            (room.CurrentDeadline is { } deadline && now >= deadline);
 
         int questionIndex = room.CurrentQuestionIndex;
         Dictionary<Guid, AnswerScore> questionScores = scores
@@ -84,15 +80,14 @@ public sealed class Scoreboard
         List<ScoreboardEntry> entries = room.Players
             .Select(player =>
             {
-                bool hasRecordedScore = questionScores.TryGetValue(player.Id, out AnswerScore? entry);
-                bool hasAnswered = hasRecordedScore || isExpired;
+                questionScores.TryGetValue(player.Id, out AnswerScore? entry);
 
                 return new
                 {
                     Player = player,
-                    Points = hasRecordedScore ? entry!.Points : 0,
-                    IsCorrect = hasRecordedScore && entry!.IsCorrect,
-                    HasAnswered = hasAnswered,
+                    Points = entry?.Points ?? 0,
+                    IsCorrect = entry?.IsCorrect ?? false,
+                    HasAnswered = entry is not null,
                 };
             })
             .OrderByDescending(x => x.Points)
@@ -113,7 +108,7 @@ public sealed class Scoreboard
 
     public ScoreboardFinalView GetFinalView()
     {
-        if (room is null || room.Players.Count == 0)
+        if (room.Players.Count == 0)
         {
             return ScoreboardFinalView.Empty();
         }

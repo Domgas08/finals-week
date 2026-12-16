@@ -78,6 +78,23 @@ public class RoomRegistry
         Change(code, room => room.Next(hostToken, now));
     }
 
+    public void RevealIfTimeUp(string code)
+    {
+        var now = timeProvider.GetUtcNow();
+        var entry = Find(code);
+        bool changed;
+
+        lock (entry.Gate)
+        {
+            changed = entry.Room.RevealIfTimeUp(now);
+        }
+
+        if (changed)
+        {
+            RoomChanged?.Invoke(entry.Room.Code);
+        }
+    }
+
     public RoomSnapshot GetSnapshot(string code)
     {
         var entry = Find(code);

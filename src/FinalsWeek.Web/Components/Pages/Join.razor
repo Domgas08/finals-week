@@ -87,19 +87,9 @@
             </div>
 
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
-            <Countdown Deadline="snapshot.Deadline" />
+            <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
 
-            @if (hasAnsweredCurrentQuestion)
-            {
-                <ScoreboardPartial State="snapshot.State"
-                                   Scoreboard="snapshot.ViewPartial"
-                                   CurrentPlayerId="joinedPlayer?.Id" />
-
-                <p class="fw-muted small text-center mt-3 mb-0">
-                    Answer locked in. Waiting for the next question...
-                </p>
-            }
-            else
+            @if (snapshot.Phase == QuestionPhase.Answering)
             {
                 <div class="fw-options">
                     @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
@@ -118,7 +108,57 @@
                     }
                 </div>
 
-                <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
+                @if (hasAnsweredCurrentQuestion)
+                {
+                    <div class="fw-feedback alert-info mt-3" role="status">
+                        Waiting for others...
+                    </div>
+                }
+                else
+                {
+                    <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
+                }
+            }
+        else if (snapshot.Phase == QuestionPhase.Reveal)
+            {
+                var myAnswer = snapshot.Answers.FirstOrDefault(a =>
+                    a.PlayerId == joinedPlayer!.Id &&
+                    a.QuestionIndex == snapshot.CurrentQuestionIndex);
+
+                @if (myAnswer is null)
+                {
+                    <div class="alert alert-warning">
+                        You didn't answer in time. 0 points.
+                        The correct answer is <strong>@snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex]</strong>
+                    </div>
+                }
+                else
+                {
+                    var grading = AnswerGrader.Grade(snapshot.CurrentQuestion, myAnswer.OptionIndex);
+
+                    @if (grading.IsCorrect)
+                    {
+                        <div class="alert alert-success">
+                            Correct! +@grading.PointsAwarded points
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger">
+                            Incorrect.
+                            The correct answer is <strong>@snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex]</strong>
+                        </div>
+                    }
+                }
+                <p class="fw-muted small text-center mt-3 mb-0">Waiting for the host...</p>
+            }
+            else if (snapshot.Phase == QuestionPhase.Scoreboard)
+            {
+                <ScoreboardPartial State="snapshot.State"
+                                   Scoreboard="snapshot.ViewPartial"
+                                   CurrentPlayerId="joinedPlayer?.Id" />
+
+                <p class="fw-muted small text-center mb-0">Waiting for the host...</p>
             }
         }
         else if (snapshot.State == RoomState.Finished)
@@ -312,5 +352,22 @@
         }
 
         StateHasChanged();
+    }
+
+    private void OnTimeUp()
+    {
+        if (subscribedCode == null)
+        {
+            return;
+        }
+
+        try
+        {
+            RoomRegistry.RevealIfTimeUp(subscribedCode);
+        }
+        catch (RoomNotFoundException)
+        {
+            // The host cleared the room nothing to show
+        }
     }
 }

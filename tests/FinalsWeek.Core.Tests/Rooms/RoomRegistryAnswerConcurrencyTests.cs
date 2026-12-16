@@ -103,6 +103,8 @@ public class RoomRegistryAnswerConcurrencyTests
             registry.SubmitAnswer(created.Code, p.Id, idx % 4))));
 
         registry.Next(created.Code, created.HostToken);
+        registry.Next(created.Code, created.HostToken);
+        registry.Next(created.Code, created.HostToken);
 
         using var startGate = new Barrier(playerCount);
         await Task.WhenAll(players.Select((p, idx) => Task.Run(() =>
