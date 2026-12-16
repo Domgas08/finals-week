@@ -89,31 +89,35 @@
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
             <Countdown Deadline="snapshot.Deadline" />
 
-            <div class="fw-options">
-                @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
-                {
-                    var optionIndex = i;
-                    var optionText = snapshot.CurrentQuestion.Options[i];
-                    var isSelected = selectedOptionIndex == optionIndex;
-
-                    <button type="button"
-                            class="fw-option @(isSelected ? "is-selected" : string.Empty)"
-                            disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
-                            @onclick="() => SelectAnswer(optionIndex)">
-                        <span class="fw-option-letter">@((char)('A' + optionIndex))</span>
-                        @optionText
-                    </button>
-                }
-            </div>
-
             @if (hasAnsweredCurrentQuestion)
             {
-                <div class="fw-feedback alert-info mt-3" role="status">
+                <ScoreboardPartial State="snapshot.State"
+                                   Scoreboard="snapshot.ViewPartial"
+                                   CurrentPlayerId="joinedPlayer?.Id" />
+
+                <p class="fw-muted small text-center mt-3 mb-0">
                     Answer locked in. Waiting for the next question...
-                </div>
+                </p>
             }
             else
             {
+                <div class="fw-options">
+                    @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
+                    {
+                        var optionIndex = i;
+                        var optionText = snapshot.CurrentQuestion.Options[i];
+                        var isSelected = selectedOptionIndex == optionIndex;
+
+                        <button type="button"
+                                class="fw-option @(isSelected ? "is-selected" : string.Empty)"
+                                disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
+                                @onclick="() => SelectAnswer(optionIndex)">
+                            <span class="fw-option-letter">@((char)('A' + optionIndex))</span>
+                            @optionText
+                        </button>
+                    }
+                </div>
+
                 <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
             }
         }
@@ -122,6 +126,11 @@
             <div class="fw-card fw-card-lg fw-empty">
                 <h2>Game over</h2>
                 <p>Thanks for playing! Ask the host to start a new room for another round.</p>
+
+                <ScoreboardFinal State="snapshot.State"
+                                 Scoreboard="snapshot.ViewFinal"
+                                 CurrentPlayerId="joinedPlayer?.Id" />
+
                 <a class="btn btn-secondary" href="/">Back to home</a>
             </div>
         }

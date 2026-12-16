@@ -36,6 +36,7 @@ public class LiveRoom
         Settings = settings;
         questions = questionList.ToList();
 
+        Scoreboard = new Scoreboard(this);
         State = RoomState.Lobby;
         CurrentQuestionIndex = -1;
     }
@@ -45,6 +46,8 @@ public class LiveRoom
     public Guid DeckId { get; }
 
     public RoomSettings Settings { get; }
+
+    public Scoreboard Scoreboard { get; }
 
     public RoomState State { get; private set; }
 
@@ -126,6 +129,7 @@ public class LiveRoom
 
         var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, now);
         answers.Add(answer);
+        Scoreboard.RecordAnswer(answer);
         return answer;
     }
 
