@@ -87,10 +87,11 @@
             </div>
 
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
-            <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
 
             @if (snapshot.Phase == QuestionPhase.Answering)
             {
+                <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
+
                 <div class="fw-options">
                     @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
                     {
@@ -119,37 +120,32 @@
                     <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
                 }
             }
-        else if (snapshot.Phase == QuestionPhase.Reveal)
+            else if (snapshot.Phase == QuestionPhase.Reveal)
             {
-                var myAnswer = snapshot.Answers.FirstOrDefault(a =>
-                    a.PlayerId == joinedPlayer!.Id &&
-                    a.QuestionIndex == snapshot.CurrentQuestionIndex);
+                var correctAnswer = snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex];
+                var myEntry = snapshot.ViewPartial.Entries.FirstOrDefault(e => e.PlayerId == joinedPlayer?.Id);
 
-                @if (myAnswer is null)
+                @if (myEntry is null || !myEntry.HasAnswered)
                 {
                     <div class="alert alert-warning">
                         You didn't answer in time. 0 points.
-                        The correct answer is <strong>@snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex]</strong>
+                        The correct answer is <strong>@correctAnswer</strong>
+                    </div>
+                }
+                else if (myEntry.IsCorrect)
+                {
+                    <div class="alert alert-success">
+                        Correct! +@myEntry.Points points
                     </div>
                 }
                 else
                 {
-                    var grading = AnswerGrader.Grade(snapshot.CurrentQuestion, myAnswer.OptionIndex);
-
-                    @if (grading.IsCorrect)
-                    {
-                        <div class="alert alert-success">
-                            Correct! +@grading.PointsAwarded points
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-danger">
-                            Incorrect.
-                            The correct answer is <strong>@snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex]</strong>
-                        </div>
-                    }
+                    <div class="alert alert-danger">
+                        Incorrect.
+                        The correct answer is <strong>@correctAnswer</strong>
+                    </div>
                 }
+
                 <p class="fw-muted small text-center mt-3 mb-0">Waiting for the host...</p>
             }
             else if (snapshot.Phase == QuestionPhase.Scoreboard)
