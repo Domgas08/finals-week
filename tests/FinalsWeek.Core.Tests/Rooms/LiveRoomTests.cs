@@ -17,6 +17,13 @@ public class LiveRoomTests
         AllowLateJoin: false,
         MaxPlayers: 10);
 
+    private static void AdvanceToNextQuestion(LiveRoom room, DateTimeOffset now)
+    {
+        room.Next(HostToken, now);
+        room.Next(HostToken, now);
+        room.Next(HostToken, now);
+    }
+
     [Fact]
     public void Constructor_SetsInitialState()
     {
@@ -340,7 +347,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom();
 
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
 
         Assert.Equal(RoomState.InProgress, room.State);
         Assert.Equal(1, room.CurrentQuestionIndex);
@@ -351,9 +358,9 @@ public class LiveRoomTests
     public void Next_OnLastQuestion_FinishesRoom()
     {
         var room = CreateStartedRoom(questionCount: 2);
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
 
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
 
         Assert.Equal(RoomState.Finished, room.State);
         Assert.Null(room.CurrentQuestion);
@@ -364,7 +371,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom(questionCount: 1);
 
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
 
         Assert.Equal(RoomState.Finished, room.State);
     }
@@ -375,9 +382,9 @@ public class LiveRoomTests
         var room = CreateStartedRoom(questionCount: 3);
         var seen = new List<Question> { room.CurrentQuestion! };
 
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
         seen.Add(room.CurrentQuestion!);
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
         seen.Add(room.CurrentQuestion!);
 
         Assert.Equal(room.Questions, seen);
@@ -388,7 +395,7 @@ public class LiveRoomTests
     {
         var room = CreateRoom();
 
-        var ex = Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken, Now));
+        var ex = Assert.Throws<InvalidRoomStateException>(() => AdvanceToNextQuestion(room, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.Lobby, room.State);
@@ -398,9 +405,9 @@ public class LiveRoomTests
     public void Next_WhenFinished_Throws()
     {
         var room = CreateStartedRoom(questionCount: 1);
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken, Now));
+        Assert.Throws<InvalidRoomStateException>(() => AdvanceToNextQuestion(room, Now));
         Assert.Equal(RoomState.Finished, room.State);
     }
 
@@ -500,7 +507,7 @@ public class LiveRoomTests
         var room = CreateRoom();
         room.Start(HostToken, Now);
 
-        room.Next(HostToken, Now.AddSeconds(30));
+        AdvanceToNextQuestion(room, Now.AddSeconds(30));
 
         Assert.Equal(Now.AddSeconds(30), room.QuestionStartedAt);
     }

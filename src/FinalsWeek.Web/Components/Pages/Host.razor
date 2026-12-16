@@ -80,7 +80,30 @@ else
                     <div style="width: @((snapshot.CurrentQuestionIndex + 1) * 100 / Math.Max(1, snapshot.QuestionCount))%"></div>
                 </div>
                 <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
-                <Countdown Deadline="snapshot.Deadline" />
+                <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
+                @if (snapshot.Phase == QuestionPhase.Reveal)
+                {
+                    var correctText = snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex];
+                    var correctCount = snapshot.Answers.Count(a => a.QuestionIndex == snapshot.CurrentQuestionIndex && a.OptionIndex == snapshot.CurrentQuestion.CorrectIndex);
+
+                    <div class="alert alert-success">
+                        Correct answer: <strong>@correctText</strong>
+                    </div>
+                    <p>@correctCount of @snapshot.Players.Count got it right.</p>
+                }
+                else if (snapshot.Phase == QuestionPhase.Scoreboard)
+                {
+                    <h2 class="h4 mt-3">Scoreboard</h2>
+                    <ol class="list-group list-group-numbered mb-3">
+                        @foreach (var score in snapshot.Scoreboard)
+                        {
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>@score.DisplayName</span>
+                                <strong>@score.Points</strong>
+                            </li>
+                        }
+                    </ol>
+                }
                 <p class="fw-muted mb-0">Room code <strong class="text-body">@room.Code</strong></p>
             }
             else
@@ -97,7 +120,7 @@ else
                 else if (snapshot.State == RoomState.InProgress)
                 {
                     <button class="btn btn-primary btn-lg" @onclick="Next">
-                        @(snapshot.CurrentQuestionIndex + 1 >= snapshot.QuestionCount ? "Finish game" : "Next question")
+                        @NextButtonText
                     </button>
                 }
 
@@ -186,6 +209,13 @@ else
         }
     }
 
+    private string NextButtonText => snapshot!.Phase switch
+    {
+        QuestionPhase.Answering => "Reveal answer",
+        QuestionPhase.Reveal => "Show scoreboard",
+        _ => snapshot.CurrentQuestionIndex + 1 >= snapshot.QuestionCount ? "Finish game" : "Next question",
+    };
+
     private void Start() => Run(() => RoomRegistry.Start(room!.Code, room.HostToken));
 
     private void Next() => Run(() => RoomRegistry.Next(room!.Code, room.HostToken));
@@ -219,6 +249,23 @@ else
             snapshot = RoomRegistry.GetSnapshot(room.Code);
             StateHasChanged();
         });
+    }
+
+    private void OnTimeUp()
+    {
+        if (room is null)
+        {
+            return;
+        }
+
+        try
+        {
+            RoomRegistry.RevealIfTimeUp(room.Code);
+        }
+        catch (RoomNotFoundException)
+        {
+            // The host cleared the room nothing to show
+        }
     }
 
     public void Dispose()

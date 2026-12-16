@@ -14,6 +14,12 @@
     [Parameter]
     public DateTimeOffset? Deadline { get; set; }
 
+    [Parameter]
+    public EventCallback OnExpired { get; set; }
+
+    private bool expiredFired;
+    private DateTimeOffset? lastDeadline;
+
     private int SecondsLeft => Deadline is { } deadline
         ? Math.Max(0, (int)Math.Ceiling((deadline - TimeProvider.GetUtcNow()).TotalSeconds))
         : 0;
@@ -33,12 +39,32 @@
         {
             while (await timer.WaitForNextTickAsync(cts.Token))
             {
-                await InvokeAsync(StateHasChanged);
+                await InvokeAsync(CheckExpiredAsync);
             }
         }
         catch (OperationCanceledException)
         {
             // The page was closed, so the timer stops.
+        }
+    }
+
+    private async Task CheckExpiredAsync()
+    {
+        StateHasChanged();
+
+        if (Deadline != null && SecondsLeft == 0 && !expiredFired)
+        {
+            expiredFired = true;
+            await OnExpired.InvokeAsync();
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Deadline != lastDeadline)
+        {
+            lastDeadline = Deadline;
+            expiredFired = false;
         }
     }
 }

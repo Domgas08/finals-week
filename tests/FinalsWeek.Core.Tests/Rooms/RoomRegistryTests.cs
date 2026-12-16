@@ -190,6 +190,8 @@ public class RoomRegistryTests
         registry.Start(room.Code, room.HostToken);
 
         registry.Next(room.Code, room.HostToken);
+        registry.Next(room.Code, room.HostToken);
+        registry.Next(room.Code, room.HostToken);
 
         Assert.Equal(RoomState.Finished, registry.GetSnapshot(room.Code).State);
     }

@@ -15,6 +15,13 @@ public class LiveRoomAnswerTests
         AllowLateJoin: false,
         MaxPlayers: 10);
 
+    private static void AdvanceToNextQuestion(LiveRoom room, DateTimeOffset now)
+    {
+        room.Next(HostToken, now);
+        room.Next(HostToken, now);
+        room.Next(HostToken, now);
+    }
+
     [Fact]
     public void SubmitAnswer_ValidOptionDuringInProgress_RecordsAnswerWithGivenTime()
     {
@@ -55,7 +62,7 @@ public class LiveRoomAnswerTests
         room.Start(HostToken, Now);
 
         var firstAnswer = room.SubmitAnswer(player.Id, optionIndex: 0, Now);
-        room.Next(HostToken, Now);
+        AdvanceToNextQuestion(room, Now);
         var secondAnswer = room.SubmitAnswer(player.Id, optionIndex: 2, Now);
 
         Assert.Equal(0, firstAnswer.QuestionIndex);
