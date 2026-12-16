@@ -94,7 +94,7 @@ public class LiveRoomAnswerTests
         var room = CreateRoom();
         var player = room.Join("Ona");
 
-        var ex = Assert.Throws<InvalidRoomStateException>(() =>
+        var ex = Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
@@ -110,7 +110,7 @@ public class LiveRoomAnswerTests
         room.Start(HostToken, Now);
         room.End(HostToken);
 
-        var ex = Assert.Throws<InvalidRoomStateException>(() =>
+        var ex = Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now));
 
         Assert.Equal(Code, ex.RoomCode);
