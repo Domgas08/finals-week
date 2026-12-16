@@ -8,6 +8,7 @@ on:
 
 env:
   COVERAGE_THRESHOLD: 80
+  TESTCONTAINERS_RYUK_DISABLED: "true"
 
 
 
