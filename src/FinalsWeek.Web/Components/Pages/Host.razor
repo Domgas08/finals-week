@@ -5,54 +5,137 @@
 @using FinalsWeek.Application
 @using FinalsWeek.Core
 @using FinalsWeek.Core.Exceptions
+@using FinalsWeek.Web.Components.Shared
 @inject IDeckStore DeckStore
 @inject CurrentUser CurrentUser
 @inject RoomRegistry RoomRegistry
 
-<PageTitle>Host room</PageTitle>
+<PageTitle>Host a live room</PageTitle>
 
 @if (isLoading)
 {
-    <p>Loading...</p>
+    <p class="fw-muted">Loading...</p>
 }
 else if (deck is null)
 {
-    <p>Deck not found.</p>
-    <a href="/decks">Back to decks</a>
+    <div class="fw-card fw-empty">
+        <h2>Deck not found</h2>
+        <p>It may have been removed, or it belongs to someone else.</p>
+        <a class="btn btn-secondary" href="/decks">Back to decks</a>
+    </div>
 }
 else if (room is null || snapshot is null)
 {
-    <h1>Host: @deck.Title</h1>
+    <a class="fw-back" href="@($"/decks/{DeckId}")">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Back to deck
+    </a>
 
-    <div class="mb-3">
-        <label class="form-label">Max players</label>
-        <input type="number" class="form-control" min="1" @bind="maxPlayers" />
+    <div class="fw-narrow" style="max-width: 560px;">
+        <div class="fw-card fw-card-lg">
+            <span class="fw-chip fw-chip-live mb-3">Live room</span>
+            <h1 class="mb-1">Host @deck.Title</h1>
+            <p class="fw-muted mb-4">@deck.Questions.Count questions. Choose the settings, then share the code with your group.</p>
+
+            <div class="mb-3">
+                <label for="maxPlayers" class="form-label">Max players</label>
+                <input id="maxPlayers" type="number" class="form-control" min="1" @bind="maxPlayers" />
+            </div>
+            <div class="mb-3">
+                <label for="timeLimitSeconds" class="form-label">Time limit per question (seconds)</label>
+                <input id="timeLimitSeconds" type="number" class="form-control" min="5" @bind="timeLimitSeconds" />
+            </div>
+            <div class="mb-4 form-check">
+                <input id="shuffleQuestions" type="checkbox" class="form-check-input" @bind="shuffleQuestions" />
+                <label for="shuffleQuestions" class="form-check-label">Shuffle questions</label>
+            </div>
+
+            <button class="btn btn-live-solid btn-lg w-100" @onclick="CreateRoom">Create room</button>
+        </div>
     </div>
-
-    <button class="btn btn-primary" @onclick="CreateRoom">Create room</button>
 }
 else
 {
-    <h1>Room code: @room.Code</h1>
-    <p>State: @snapshot.State</p>
+    <div class="fw-room-layout">
+        <section class="fw-room-main fw-card fw-card-lg">
+            @if (snapshot.State == RoomState.Lobby)
+            {
+                <p class="fw-muted mb-1">Hosting <strong class="text-body">@deck.Title</strong> · @snapshot.QuestionCount questions</p>
+                <h1 class="h4 mb-4" style="font-family: var(--fw-font); font-weight: 700;">Ask everyone to join with this code</h1>
 
-    @if (snapshot.State == RoomState.InProgress && snapshot.CurrentQuestion is not null)
-    {
-        <p>Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount</p>
-        <h2>@snapshot.CurrentQuestion.Prompt</h2>
-    }
+                <div class="fw-code-box mb-3">
+                    <span class="fw-room-code">@room.Code</span>
+                </div>
+                <p class="fw-muted">Players open <strong class="text-body">Join room</strong> on their phone and type the code.</p>
+            }
+            else if (snapshot.State == RoomState.InProgress && snapshot.CurrentQuestion is not null)
+            {
+                var answeredCount = snapshot.Answers.Count(a => a.QuestionIndex == snapshot.CurrentQuestionIndex);
 
-    <h3>Players (@snapshot.Players.Count)</h3>
-    <ul>
-        @foreach (var player in snapshot.Players)
-        {
-            <li>@player.DisplayName</li>
-        }
-    </ul>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="fw-muted small fw-semibold">Question @(snapshot.CurrentQuestionIndex + 1) of @snapshot.QuestionCount</span>
+                    <span class="fw-chip fw-chip-live">@answeredCount of @snapshot.Players.Count answered</span>
+                </div>
+                <div class="fw-progress mb-3">
+                    <div style="width: @((snapshot.CurrentQuestionIndex + 1) * 100 / Math.Max(1, snapshot.QuestionCount))%"></div>
+                </div>
+                <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
+                <Countdown Deadline="snapshot.Deadline" />
+                <p class="fw-muted mb-0">Room code <strong class="text-body">@room.Code</strong></p>
+            }
+            else
+            {
+                <h1 class="mb-2">Game finished</h1>
+                <p class="fw-muted">Thanks for hosting! You can start a new room from the deck page.</p>
+            }
 
-    <button class="btn btn-success" disabled="@(snapshot.State != RoomState.Lobby)" @onclick="Start">Start</button>
-    <button class="btn btn-primary ms-2" disabled="@(snapshot.State != RoomState.InProgress)" @onclick="Next">Next</button>
-    <button class="btn btn-danger ms-2" disabled="@(snapshot.State == RoomState.Finished)" @onclick="End">End</button>
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                @if (snapshot.State == RoomState.Lobby)
+                {
+                    <button class="btn btn-live-solid btn-lg" disabled="@(snapshot.Players.Count == 0)" @onclick="Start">Start game</button>
+                }
+                else if (snapshot.State == RoomState.InProgress)
+                {
+                    <button class="btn btn-primary btn-lg" @onclick="Next">
+                        @(snapshot.CurrentQuestionIndex + 1 >= snapshot.QuestionCount ? "Finish game" : "Next question")
+                    </button>
+                }
+
+                @if (snapshot.State != RoomState.Finished)
+                {
+                    <button class="btn btn-danger-outline btn-lg" @onclick="End">End room</button>
+                }
+                else
+                {
+                    <a class="btn btn-secondary btn-lg" href="@($"/decks/{DeckId}")">Back to deck</a>
+                }
+            </div>
+        </section>
+
+        <aside class="fw-room-side fw-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0" style="font-family: var(--fw-font); font-weight: 700;">Players</h2>
+                <span class="fw-chip">@snapshot.Players.Count joined</span>
+            </div>
+
+            @if (snapshot.Players.Count == 0)
+            {
+                <p class="fw-muted mb-0">No one yet. Players appear here as they join.</p>
+            }
+            else
+            {
+                <ul class="fw-players">
+                    @foreach (var player in snapshot.Players)
+                    {
+                        <li>
+                            <span class="fw-avatar" aria-hidden="true">@(player.DisplayName.Substring(0, 1).ToUpperInvariant())</span>
+                            @player.DisplayName
+                        </li>
+                    }
+                </ul>
+            }
+        </aside>
+    </div>
 }
 
 @if (errorMessage is not null)
@@ -69,6 +152,8 @@ else
     private CreatedRoom? room;
     private RoomSnapshot? snapshot;
     private int maxPlayers = 10;
+    private int timeLimitSeconds = 20;
+    private bool shuffleQuestions;
     private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
@@ -86,8 +171,8 @@ else
         try
         {
             var settings = new RoomSettings(
-                TimeLimitSeconds: 20,
-                Shuffle: false,
+                TimeLimitSeconds: timeLimitSeconds,
+                Shuffle: shuffleQuestions,
                 AllowLateJoin: false,
                 MaxPlayers: maxPlayers);
 

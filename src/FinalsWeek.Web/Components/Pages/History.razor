@@ -9,44 +9,54 @@
 
 <PageTitle>History</PageTitle>
 
-<h1>History</h1>
+<div class="fw-page-head">
+    <div>
+        <h1>History</h1>
+        <p>Every study session you finished, newest first.</p>
+    </div>
+</div>
 
 @if (isLoading)
 {
-    <p>Loading history...</p>
+    <p class="fw-muted">Loading history...</p>
 }
 else if (entries.Count == 0)
 {
-    <p class="text-muted">You have not finished a session yet.</p>
-    <a class="btn btn-primary" href="/decks">Pick a deck</a>
+    <div class="fw-card fw-empty">
+        <h2>No finished sessions yet</h2>
+        <p>Study a deck to the end and it will show up here.</p>
+        <a class="btn btn-primary" href="/decks">Pick a deck</a>
+    </div>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Deck</th>
-                <th>Score</th>
-                <th>Correct</th>
-                <th>Finished</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var entry in entries)
-            {
+    <div class="fw-card fw-table-wrap">
+        <table class="table fw-table">
+            <thead>
                 <tr>
-                    <td>@entry.DeckTitle</td>
-                    <td>@entry.Score</td>
-                    <td>@entry.CorrectCount / @entry.TotalQuestions</td>
-                    <td>@entry.FinishedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>
-                        <a href="@($"/study/{entry.SessionId}/summary")">Summary</a>
-                    </td>
+                    <th scope="col">Deck</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Correct</th>
+                    <th scope="col">Finished</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var entry in entries)
+                {
+                    <tr>
+                        <td class="fw-semibold">@entry.DeckTitle</td>
+                        <td>@entry.Score</td>
+                        <td>@entry.CorrectCount / @entry.TotalQuestions</td>
+                        <td class="fw-muted">@entry.FinishedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-end">
+                            <a class="btn btn-secondary btn-sm" href="@($"/study/{entry.SessionId}/summary")">Summary</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {

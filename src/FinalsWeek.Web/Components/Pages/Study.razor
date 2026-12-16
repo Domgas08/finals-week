@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @using FinalsWeek.Core
 @using FinalsWeek.Application
+@inject CurrentUser CurrentUser
 @inject ISessionStore SessionStore
 @inject IDeckStore DeckStore
 @inject NavigationManager Navigation
@@ -10,76 +11,118 @@
 
 @if (session is null)
 {
-    <h1>Session not found</h1>
-    <p>It may have expired. Start a new one from the deck page.</p>
-    <a href="/decks">Back to decks</a>
-}
-else if (session.IsCompleted && lastResult is null)
-{
-    <h1>Done</h1>
-
-    <p>
-        You answered <strong>@CorrectCount</strong> of
-        <strong>@session.Questions.Count</strong> correctly.
-    </p>
-
-    <div class="mt-3">
-        <a class="btn btn-primary me-2" href="@($"/study/{session.Id}/summary")">View Summary</a>
-        <a class="btn btn-secondary" href="@($"/decks/{session.DeckId}")">Back to deck</a>
-    </div>
-}
-else if (lastResult is null)
-{
-    <h1>@currentView!.Prompt</h1>
-
-    <p class="text-muted">
-        Question @currentView.QuestionNumber of @session.Questions.Count
-    </p>
-
-    @for (var i = 0; i < currentView.Options.Count; i++)
-    {
-        var index = i;
-
-        <div class="form-check mb-2">
-            <input class="form-check-input"
-                   type="radio"
-                   name="answer"
-                   id="@($"option{index}")"
-                   checked="@(selectedIndex == index)"
-                   @onchange="() => selectedIndex = index" />
-
-            <label class="form-check-label" for="@($"option{index}")">
-                @currentView.Options[index]
-            </label>
+    <div class="fw-narrow">
+        <div class="fw-card fw-empty">
+            <h2>Session not found</h2>
+            <p>It may have expired. Start a new one from the deck page.</p>
+            <a class="btn btn-secondary" href="/decks">Back to decks</a>
         </div>
-    }
-
-    <button class="btn btn-primary mt-3"
-            @onclick="Submit"
-            disabled="@(selectedIndex is null)">
-        Submit
-    </button>
+    </div>
 }
 else
 {
-    <h1>@resultView!.Prompt</h1>
+    var backUrl = session.DeckId == DemoDeck.Id ? "/" : $"/decks/{session.DeckId}";
 
-    @if (lastResult.IsCorrect)
-    {
-        <div class="alert alert-success">
-            Correct. +@lastResult.PointsAwarded points.
+    <div class="fw-narrow">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <a class="fw-back mb-0" href="@backUrl">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+                Back to deck
+            </a>
+            @if (!session.IsCompleted || lastResult is not null)
+            {
+                var number = (resultView?.QuestionNumber ?? currentView?.QuestionNumber) ?? session.Questions.Count;
+                <span class="fw-muted small fw-semibold">Question @number of @session.Questions.Count</span>
+            }
         </div>
-    }
-    else
-    {
-        <div class="alert alert-danger">
-            Wrong. The correct answer is <strong>@lastResult.CorrectOption</strong>.
+        <div class="fw-progress mb-4">
+            <div style="width: @(session.Questions.Count == 0 ? 0 : session.Answers.Count * 100 / session.Questions.Count)%"></div>
         </div>
-    }
 
-    <button class="btn btn-primary" @onclick="Next">
-        @(session.IsCompleted ? "Finish" : "Next question")
-    </button>
+        @if (session.IsCompleted && lastResult is null)
+        {
+            <div class="fw-card fw-card-lg text-center">
+                <span class="fw-icon-tile mb-3" style="background: var(--fw-correct-soft); color: var(--fw-correct);">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                </span>
+                <h1>Deck finished</h1>
+                <p class="fs-5 fw-muted">
+                    You answered <strong class="text-body">@CorrectCount</strong> of
+                    <strong class="text-body">@session.Questions.Count</strong> correctly.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <a class="btn btn-primary btn-lg" href="@($"/study/{session.Id}/summary")">View summary</a>
+                    <a class="btn btn-secondary btn-lg" href="@backUrl">Back to deck</a>
+                </div>
+            </div>
+        }
+        else if (lastResult is null)
+        {
+            <h1 class="fw-question">@currentView!.Prompt</h1>
+
+            <div class="fw-options" role="radiogroup" aria-label="Answer options">
+                @for (var i = 0; i < currentView.Options.Count; i++)
+                {
+                    var index = i;
+                    var isSelected = selectedIndex == index;
+
+                    <button type="button"
+                            role="radio"
+                            aria-checked="@(isSelected ? "true" : "false")"
+                            class="fw-option @(isSelected ? "is-selected" : string.Empty)"
+                            @onclick="() => selectedIndex = index">
+                        <span class="fw-option-letter">@((char)('A' + index))</span>
+                        @currentView.Options[index]
+                    </button>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+                <span class="fw-muted small">You can leave and come back. Your place is saved.</span>
+                <button class="btn btn-primary btn-lg" @onclick="Submit" disabled="@(selectedIndex is null)">
+                    Check answer
+                </button>
+            </div>
+        }
+        else
+        {
+            <h1 class="fw-question">@resultView!.Prompt</h1>
+
+            <div class="fw-options">
+                @for (var i = 0; i < resultView.Options.Count; i++)
+                {
+                    var index = i;
+                    var state = index == resultView.CorrectIndex
+                        ? "is-correct"
+                        : index == selectedIndex ? "is-wrong" : string.Empty;
+
+                    <div class="fw-option @state" aria-disabled="true">
+                        <span class="fw-option-letter">@((char)('A' + index))</span>
+                        @resultView.Options[index]
+                    </div>
+                }
+            </div>
+
+            @if (lastResult.IsCorrect)
+            {
+                <div class="fw-feedback fw-feedback-correct mt-4" role="status">
+                    Correct! +@lastResult.PointsAwarded points.
+                </div>
+            }
+            else
+            {
+                <div class="fw-feedback fw-feedback-wrong mt-4" role="status">
+                    Not quite. The correct answer is @lastResult.CorrectOption.
+                </div>
+            }
+
+            <div class="d-flex justify-content-end mt-4">
+                <button class="btn btn-primary btn-lg" @onclick="Next">
+                    @(session.IsCompleted ? "Finish" : "Next question")
+                </button>
+            </div>
+        }
+    </div>
 }
 
 @code {
@@ -98,6 +141,11 @@ else
     protected override async Task OnParametersSetAsync()
     {
         session = await SessionStore.FindAsync(SessionId);
+        if (session != null && session.DeckId != DemoDeck.Id && await CurrentUser.GetIdAsync() == null){
+            var returnUrl = Uri.EscapeDataString("/study/" + SessionId);
+            Navigation.NavigateTo($"/login?returnUrl={returnUrl}");
+            return;
+        }
         ShowCurrentQuestion();
     }
 

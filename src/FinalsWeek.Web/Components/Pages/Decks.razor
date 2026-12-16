@@ -6,56 +6,95 @@
 @inject IDeckStore DeckStore
 @inject CurrentUser CurrentUser
 
-<PageTitle>Deck'ai</PageTitle>
+<PageTitle>My decks</PageTitle>
 
-<h1>Mano deck'ai</h1>
-
-<div class="mb-4">
-    <input @bind="newTitle" placeholder="Pavadinimas" />
-    <input @bind="newCourseCode" placeholder="Kurso kodas (nebūtina)" />
-    <button @onclick="CreateDeck" disabled="@saving">
-        @(saving ? "Kuriamas..." : "Sukurti")
-    </button>
+<div class="fw-page-head">
+    <div>
+        <h1>My decks</h1>
+        <p>Pick a deck to study on your own, or host it live for your group.</p>
+    </div>
+    <a class="btn btn-primary" href="/decks/create">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        New deck
+    </a>
 </div>
 
 @if (error is not null)
 {
-    <p style="color: red">@error</p>
+    <div class="alert alert-danger">@error</div>
 }
 
 @if (isLoading)
 {
-    <p>Kraunasi deck'ai...</p>
-}
-else if (decks.Count == 0)
-{
-    <p>Kol kas neturite nė vieno deck'o. Sukurkite pirmą.</p>
+    <p class="fw-muted">Loading your decks...</p>
 }
 else
 {
-    <ul>
+    @if (decks.Count == 0)
+    {
+        <div class="fw-card fw-empty mb-4">
+            <h2>No decks yet</h2>
+            <p class="mb-0">Create your first deck below, or use New deck for more options.</p>
+        </div>
+    }
+
+    <div class="fw-deck-grid">
         @foreach (var deck in decks)
         {
-            <li>
-                <a href="@($"/decks/{deck.Id}")">
-                    <strong>@deck.Title</strong>
-                </a>
-                @if (deck.CourseCode is not null)
-                {
-                    <span> — @deck.CourseCode</span>
-                }
+            <article class="fw-card fw-deck-card">
+                <div>
+                    @if (deck.CourseCode is not null)
+                    {
+                        <span class="fw-chip">@deck.CourseCode</span>
+                    }
+                    else
+                    {
+                        <span class="fw-chip fw-chip-muted">No course</span>
+                    }
+                </div>
 
-                <a class="ms-2" href="@($"/decks/{deck.Id}/questions/add")">
-                    Add question
-                </a>
+                <div>
+                    <h2><a href="@($"/decks/{deck.Id}")">@deck.Title</a></h2>
+                    @if (!string.IsNullOrWhiteSpace(deck.Description))
+                    {
+                        <p>@deck.Description</p>
+                    }
+                </div>
 
-                <span class="ms-2">
-                    Questions: @deck.Questions.Count
-                </span>
-            </li>
-            
+                <div class="fw-meta">
+                    <span>@deck.Questions.Count @(deck.Questions.Count == 1 ? "question" : "questions")</span>
+                    <span>@deck.Visibility</span>
+                </div>
+
+                <div class="fw-card-actions">
+                    @if (deck.Questions.Count > 0)
+                    {
+                        <a class="btn btn-primary" href="@($"/decks/{deck.Id}")">Open</a>
+                        <a class="btn btn-live" href="@($"/decks/{deck.Id}/host")">Host live</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-secondary" href="@($"/decks/{deck.Id}/questions/add")">Add question</a>
+                        <a class="btn btn-secondary" href="@($"/decks/{deck.Id}/import")">Import file</a>
+                    }
+                </div>
+            </article>
         }
-    </ul>
+
+        <div class="fw-new-card">
+            <span class="fw-icon-tile">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <h2 class="h6 fw-bold mb-0" style="font-family: var(--fw-font);">Quick new deck</h2>
+            <label class="visually-hidden" for="newTitle">Title</label>
+            <input id="newTitle" class="form-control" @bind="newTitle" placeholder="Title" />
+            <label class="visually-hidden" for="newCourseCode">Course code</label>
+            <input id="newCourseCode" class="form-control" @bind="newCourseCode" placeholder="Course code (optional)" />
+            <button class="btn btn-primary" @onclick="CreateDeck" disabled="@saving">
+                @(saving ? "Creating..." : "Create deck")
+            </button>
+        </div>
+    </div>
 }
 
 @code {

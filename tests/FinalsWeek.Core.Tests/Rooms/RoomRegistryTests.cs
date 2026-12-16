@@ -5,6 +5,7 @@ using FinalsWeek.Core;
 using FinalsWeek.Core.Exceptions;
 using FinalsWeek.Application;
 using Xunit;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
 public class RoomRegistryTests
 {
@@ -13,7 +14,7 @@ public class RoomRegistryTests
     [Fact]
     public void CreateRoom_ReturnsSixCharacterCodeAndHostToken()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
 
         var room = CreateRoom(registry);
 
@@ -25,7 +26,7 @@ public class RoomRegistryTests
     [Fact]
     public void CreateRoom_ManyRoomsAtOnce_AllCodesAreUnique()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var codes = new ConcurrentBag<string>();
 
         Parallel.For(0, 500, _ => codes.Add(CreateRoom(registry).Code));
@@ -36,7 +37,7 @@ public class RoomRegistryTests
     [Fact]
     public void CreateRoom_WithShuffle_KeepsAllQuestions()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
 
         var room = registry.CreateRoom(CreateDeck(questionCount: 10), Settings(shuffle: true));
 
@@ -46,7 +47,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_FiftyPlayersAtOnce_AllGetInWithUniqueNames()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry, maxPlayers: 100);
 
         Parallel.For(0, 50, _ => registry.Join(room.Code, Name));
@@ -59,7 +60,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_FortyIntoThirty_ExactlyThirtyGetInAndTenAreRejected()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry, maxPlayers: 30);
         var rejected = 0;
         var changes = 0;
@@ -85,7 +86,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_UnknownCode_ThrowsRoomNotFound()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
 
         Assert.Throws<RoomNotFoundException>(() => registry.Join("ZZZZZZ", Name));
     }
@@ -95,7 +96,7 @@ public class RoomRegistryTests
     [InlineData("   ")]
     public void Join_EmptyCode_ThrowsArgumentException(string code)
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
 
         Assert.ThrowsAny<ArgumentException>(() => registry.Join(code, Name));
     }
@@ -103,7 +104,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_CodeWithSpacesAndLowerCase_FindsRoom()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
 
         registry.Join($"  {room.Code.ToLowerInvariant()}  ", Name);
@@ -114,7 +115,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_AfterStart_ThrowsRoomAlreadyStarted()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
         registry.Start(room.Code, room.HostToken);
 
@@ -124,7 +125,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_AfterEnd_ThrowsRoomAlreadyFinished()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
         registry.End(room.Code, room.HostToken);
 
@@ -134,7 +135,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_RaisesRoomChangedWithRoomCode()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
         string? changedCode = null;
         registry.RoomChanged += code => changedCode = code;
@@ -147,7 +148,7 @@ public class RoomRegistryTests
     [Fact]
     public void Join_WhenRoomIsFull_DoesNotRaiseRoomChanged()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry, maxPlayers: 1);
         registry.Join(room.Code, Name);
         var changes = 0;
@@ -160,7 +161,7 @@ public class RoomRegistryTests
     [Fact]
     public void Start_WithWrongHostToken_ThrowsAndRoomStaysInLobby()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
 
         Assert.Throws<InvalidHostTokenException>(() => registry.Start(room.Code, "wrong-token"));
@@ -170,7 +171,7 @@ public class RoomRegistryTests
     [Fact]
     public void Start_WithHostToken_ShowsFirstQuestion()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
 
         registry.Start(room.Code, room.HostToken);
@@ -184,7 +185,7 @@ public class RoomRegistryTests
     [Fact]
     public void Next_OnLastQuestion_FinishesRoom()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
         registry.Start(room.Code, room.HostToken);
 
@@ -196,7 +197,7 @@ public class RoomRegistryTests
     [Fact]
     public void GetSnapshot_IsACopy_LaterJoinsDoNotChangeIt()
     {
-        var registry = new RoomRegistry();
+        var registry = TestRooms.CreateRegistry();
         var room = CreateRoom(registry);
         registry.Join(room.Code, Name);
 
@@ -204,6 +205,57 @@ public class RoomRegistryTests
         registry.Join(room.Code, "Ann");
 
         Assert.Single(snapshot.Players);
+    }
+
+    [Fact]
+    public void Join_ValidCode_CountsPlayerJoined()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        using var collector = new MetricCollector<long>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.PlayersJoinedName);
+        var registry = TestRooms.CreateRegistry(meterFactory);
+        var room = CreateRoom(registry);
+
+        registry.Join(room.Code, Name);
+
+        var measurement = Assert.Single(collector.GetMeasurementSnapshot());
+        Assert.Equal(1, measurement.Value);
+    }
+
+    [Fact]
+    public void Join_UnknownCode_DoesNotCountPlayerJoined()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        using var collector = new MetricCollector<long>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.PlayersJoinedName);
+        var registry = TestRooms.CreateRegistry(meterFactory);
+
+        Assert.Throws<RoomNotFoundException>(() => registry.Join("ZZZZZZ", Name));
+
+        Assert.Empty(collector.GetMeasurementSnapshot());
+    }
+
+    [Fact]
+    public void ActiveRooms_RoomEnded_DropsFromOneToZero()
+    {
+        var meterFactory = TestRooms.CreateMeterFactory();
+        var registry = TestRooms.CreateRegistry(meterFactory);
+        using var collector = new MetricCollector<int>(
+            meterFactory,
+            FinalsWeekMetrics.MeterName,
+            FinalsWeekMetrics.ActiveRoomsName);
+        var room = CreateRoom(registry);
+
+        collector.RecordObservableInstruments();
+        Assert.Equal(1, collector.LastMeasurement?.Value);
+
+        registry.End(room.Code, room.HostToken);
+        collector.RecordObservableInstruments();
+        Assert.Equal(0, collector.LastMeasurement?.Value);
     }
 
     private static CreatedRoom CreateRoom(RoomRegistry registry, int maxPlayers = 10)

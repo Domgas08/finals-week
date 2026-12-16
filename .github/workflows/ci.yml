@@ -51,6 +51,7 @@ jobs:
           dotnet test tests/FinalsWeek.IntegrationTests --no-build --configuration Release --verbosity normal
           /p:CollectCoverage=true
           /p:ExcludeByFile="**/Migrations/*.cs"
+          /p:Exclude="[FinalsWeek.Web]FinalsWeek.Web.Components.*"
           /p:MergeWith=${{ github.workspace }}/coverage/coverage.json
           /p:CoverletOutputFormat=\"json,cobertura\"
           /p:CoverletOutput=${{ github.workspace }}/coverage/

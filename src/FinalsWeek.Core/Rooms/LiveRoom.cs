@@ -7,6 +7,14 @@ public class LiveRoom
     private readonly string hostToken;
     private readonly List<Question> questions;
     private readonly List<RoomPlayer> players = [];
+    private readonly List<PlayerAnswer> answers = [];
+
+    public DateTimeOffset? QuestionStartedAt { get; private set; }
+
+    public DateTimeOffset? CurrentDeadline =>
+        CurrentQuestion is not null && QuestionStartedAt is { } started
+            ? started.AddSeconds(Settings.TimeLimitSeconds)
+            : null;
 
     public LiveRoom(
         string code,
@@ -20,7 +28,7 @@ public class LiveRoom
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(questionList);
 
-        ValidateLiveRoom(deckId, settings.MaxPlayers, questionList);
+        ValidateLiveRoom(deckId, settings, questionList);
 
         Code = code;
         DeckId = deckId;
@@ -46,6 +54,8 @@ public class LiveRoom
 
     public IReadOnlyList<RoomPlayer> Players => players.AsReadOnly();
 
+    public IReadOnlyList<PlayerAnswer> Answers => answers.AsReadOnly();
+
     public Question? CurrentQuestion =>
         State == RoomState.InProgress && CurrentQuestionIndex >= 0 && CurrentQuestionIndex < questions.Count
             ? questions[CurrentQuestionIndex]
@@ -64,7 +74,7 @@ public class LiveRoom
         return player;
     }
 
-    public void Start(string requestedHostToken)
+    public void Start(string requestedHostToken, DateTimeOffset now)
     {
         ValidateHostToken(requestedHostToken);
 
@@ -73,11 +83,12 @@ public class LiveRoom
             throw new InvalidRoomStateException(Code, State, "Start()");
         }
 
+        QuestionStartedAt = now;
         State = RoomState.InProgress;
         CurrentQuestionIndex = 0;
     }
 
-    public void Next(string requestedHostToken)
+    public void Next(string requestedHostToken, DateTimeOffset now)
     {
         ValidateHostToken(requestedHostToken);
 
@@ -92,6 +103,7 @@ public class LiveRoom
             return;
         }
 
+        QuestionStartedAt = now;
         CurrentQuestionIndex++;
     }
 
@@ -104,19 +116,64 @@ public class LiveRoom
             throw new InvalidRoomStateException(Code, State, "End()");
         }
 
+        QuestionStartedAt = null;
         State = RoomState.Finished;
     }
 
-    private void ValidateLiveRoom(Guid deckId, int maxPlayers, List<Question> questionList)
+    public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
+    {
+        ValidateSubmitAnswer(playerId, optionIndex, now);
+
+        var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, now);
+        answers.Add(answer);
+        return answer;
+    }
+
+    private void ValidateSubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
+    {
+        if (CurrentDeadline is { } deadline && now > deadline)
+        {
+            throw new AnswerTooLateException(Code);
+        }
+
+        if (State != RoomState.InProgress || CurrentQuestion is null)
+        {
+            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+        }
+
+        if (playerId == Guid.Empty || !players.Any(p => p.Id == playerId))
+        {
+            throw new PlayerNotInRoomException(Code);
+        }
+
+        if (optionIndex < 0 || optionIndex >= CurrentQuestion.Options.Count)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(optionIndex),
+                $"Option index must be between 0 and {CurrentQuestion.Options.Count - 1}.");
+        }
+
+        if (answers.Any(a => a.QuestionIndex == CurrentQuestionIndex && a.PlayerId == playerId))
+        {
+            throw new AlreadyAnsweredException(Code);
+        }
+    }
+
+    private void ValidateLiveRoom(Guid deckId, RoomSettings settings, List<Question> questionList)
     {
         if (deckId == Guid.Empty)
         {
             throw new ArgumentException("Deck ID cannot be empty.", nameof(deckId));
         }
 
-        if (maxPlayers < 1)
+        if (settings.TimeLimitSeconds < 5)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxPlayers), "MaxPlayers must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(settings), "Time limit per question must be at least 5 seconds.");
+        }
+
+        if (settings.MaxPlayers < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(settings), "Maximum number of players must be at least 1.");
         }
 
         if (questionList.Count == 0)

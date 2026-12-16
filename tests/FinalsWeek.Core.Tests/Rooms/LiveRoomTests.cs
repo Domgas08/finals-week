@@ -9,6 +9,8 @@ public class LiveRoomTests
     private const string HostToken = "host-secret";
     private const string Code = "ABC123";
 
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly RoomSettings DefaultSettings = new(
         TimeLimitSeconds: 30,
         Shuffle: false,
@@ -288,7 +290,7 @@ public class LiveRoomTests
     {
         var room = CreateRoom();
 
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
 
         Assert.Equal(RoomState.InProgress, room.State);
         Assert.Equal(0, room.CurrentQuestionIndex);
@@ -300,7 +302,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom();
 
-        var ex = Assert.Throws<InvalidRoomStateException>(() => room.Start(HostToken));
+        var ex = Assert.Throws<InvalidRoomStateException>(() => room.Start(HostToken, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.InProgress, room.State);
@@ -312,7 +314,7 @@ public class LiveRoomTests
         var room = CreateRoom();
         room.End(HostToken);
 
-        Assert.Throws<InvalidRoomStateException>(() => room.Start(HostToken));
+        Assert.Throws<InvalidRoomStateException>(() => room.Start(HostToken, Now));
         Assert.Equal(RoomState.Finished, room.State);
     }
 
@@ -326,7 +328,7 @@ public class LiveRoomTests
     {
         var room = CreateRoom();
 
-        var ex = Assert.Throws<InvalidHostTokenException>(() => room.Start(token!));
+        var ex = Assert.Throws<InvalidHostTokenException>(() => room.Start(token!, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.Lobby, room.State);
@@ -338,7 +340,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom();
 
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
 
         Assert.Equal(RoomState.InProgress, room.State);
         Assert.Equal(1, room.CurrentQuestionIndex);
@@ -349,9 +351,9 @@ public class LiveRoomTests
     public void Next_OnLastQuestion_FinishesRoom()
     {
         var room = CreateStartedRoom(questionCount: 2);
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
 
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
 
         Assert.Equal(RoomState.Finished, room.State);
         Assert.Null(room.CurrentQuestion);
@@ -362,7 +364,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom(questionCount: 1);
 
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
 
         Assert.Equal(RoomState.Finished, room.State);
     }
@@ -373,9 +375,9 @@ public class LiveRoomTests
         var room = CreateStartedRoom(questionCount: 3);
         var seen = new List<Question> { room.CurrentQuestion! };
 
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
         seen.Add(room.CurrentQuestion!);
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
         seen.Add(room.CurrentQuestion!);
 
         Assert.Equal(room.Questions, seen);
@@ -386,7 +388,7 @@ public class LiveRoomTests
     {
         var room = CreateRoom();
 
-        var ex = Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken));
+        var ex = Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken, Now));
 
         Assert.Equal(Code, ex.RoomCode);
         Assert.Equal(RoomState.Lobby, room.State);
@@ -396,9 +398,9 @@ public class LiveRoomTests
     public void Next_WhenFinished_Throws()
     {
         var room = CreateStartedRoom(questionCount: 1);
-        room.Next(HostToken);
+        room.Next(HostToken, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken));
+        Assert.Throws<InvalidRoomStateException>(() => room.Next(HostToken, Now));
         Assert.Equal(RoomState.Finished, room.State);
     }
 
@@ -410,7 +412,7 @@ public class LiveRoomTests
     {
         var room = CreateStartedRoom();
 
-        Assert.Throws<InvalidHostTokenException>(() => room.Next(token!));
+        Assert.Throws<InvalidHostTokenException>(() => room.Next(token!, Now));
 
         Assert.Equal(RoomState.InProgress, room.State);
         Assert.Equal(0, room.CurrentQuestionIndex);
@@ -470,6 +472,39 @@ public class LiveRoomTests
         Assert.Throws<InvalidHostTokenException>(() => room.End("wrong-token"));
     }
 
+    [Fact]
+    public void SubmitAnswer_AfterTimeLimit_ThrowsAnswerTooLateException()
+    {
+        var room = CreateRoom(DefaultSettings with { TimeLimitSeconds = 20 });
+        var player = room.Join("Ona");
+        room.Start(HostToken, Now);
+
+        Assert.Throws<AnswerTooLateException>(() => room.SubmitAnswer(player.Id, 0, Now.AddSeconds(21)));
+    }
+
+    [Fact]
+    public void SubmitAnswer_ExactlyAtDeadline_IsAccepted()
+    {
+        var room = CreateRoom(DefaultSettings with { TimeLimitSeconds = 20 });
+        var player = room.Join("Ona");
+        room.Start(HostToken, Now);
+
+        var answer = room.SubmitAnswer(player.Id, 0, Now.AddSeconds(20));
+
+        Assert.Equal(Now.AddSeconds(20), answer.AnsweredAtUtc);
+    }
+
+    [Fact]
+    public void Next_SetsNewQuestionStartTime()
+    {
+        var room = CreateRoom();
+        room.Start(HostToken, Now);
+
+        room.Next(HostToken, Now.AddSeconds(30));
+
+        Assert.Equal(Now.AddSeconds(30), room.QuestionStartedAt);
+    }
+
     private static Question CreateQuestion(int number = 1) =>
         new($"Question {number}?", ["A", "B", "C", "D"], correctIndex: 0);
 
@@ -484,7 +519,20 @@ public class LiveRoomTests
     private static LiveRoom CreateStartedRoom(RoomSettings? settings = null, int questionCount = 3)
     {
         var room = CreateRoom(settings, questionCount);
-        room.Start(HostToken);
+        room.Start(HostToken, Now);
         return room;
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(1)]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void Constructor_TimeLimitSecondsBelowFive_Throws(int timeLimitSeconds)
+    {
+        var settings = DefaultSettings with { TimeLimitSeconds = timeLimitSeconds };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new LiveRoom(Code, Guid.NewGuid(), HostToken, settings, CreateQuestions(1)));
     }
 }

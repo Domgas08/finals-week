@@ -5,29 +5,40 @@
 @inject NavigationManager Navigation
 @inject UserManager<AppUser> UserManager
 
-<h1>Register</h1>
+<PageTitle>Create account</PageTitle>
 
-<EditForm Model="model" OnValidSubmit="HandleRegister" FormName="register">
-    <div class="mb-3">
-        <label class="form-label">Email</label>
-        <InputText class="form-control" @bind-Value="model.Email" />
+<div class="fw-auth">
+    <div class="fw-card fw-card-lg">
+        <h1 class="mb-1">Create your account</h1>
+        <p class="fw-muted mb-4">Keep your decks and history in one place.</p>
+
+        <EditForm Model="model" OnValidSubmit="HandleRegister" FormName="register">
+            <div class="mb-3">
+                <label class="form-label" for="register-email">Email</label>
+                <InputText id="register-email" class="form-control" @bind-Value="model.Email" autocomplete="username" />
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="register-password">Password</label>
+                <InputText id="register-password" type="password" class="form-control" @bind-Value="model.Password" autocomplete="new-password" />
+                <div class="form-text">At least 8 characters, with upper and lower case letters, a number and a symbol.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100">Create account</button>
+        </EditForm>
+
+        @if (success)
+        {
+            <div class="alert alert-success mt-3 mb-0">Account created.</div>
+        }
+
+        @foreach (var error in errors)
+        {
+            <div class="alert alert-danger mt-3 mb-0">@error</div>
+        }
     </div>
-    <div class="mb-3">
-        <label class="form-label">Password</label>
-        <InputText type="password" class="form-control" @bind-Value="model.Password" />
-    </div>
-    <button type="submit" class="btn btn-primary">Register</button>
-</EditForm>
 
-@if (success)
-{
-    <p class="text-success mt-3">Registered.</p>
-}
-
-@foreach (var error in errors)
-{
-    <p class="text-danger">@error</p>
-}
+    <p class="text-center fw-muted mt-3">Already have an account? <a href="/login">Log in</a></p>
+</div>
 
 @code {
     [SupplyParameterFromForm]
