@@ -181,7 +181,7 @@ public class LiveRoom
 
         if (State != RoomState.InProgress || CurrentQuestion is null)
         {
-            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+            throw new AnswerTooLateException(Code);
         }
 
         if (Phase != QuestionPhase.Answering)
