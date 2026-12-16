@@ -182,7 +182,7 @@ public class LiveRoom
 
         if (Phase != QuestionPhase.Answering)
         {
-            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+            throw new AnswerTooLateException(Code);
         }
 
         if (playerId == Guid.Empty || !players.Any(p => p.Id == playerId))

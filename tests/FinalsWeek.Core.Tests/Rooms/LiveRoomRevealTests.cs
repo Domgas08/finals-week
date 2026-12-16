@@ -131,7 +131,7 @@ public class LiveRoomRevealTests
         room.Start(HostToken, Now);
         room.Next(HostToken, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() =>
+        Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now.AddSeconds(5)));
 
         Assert.Empty(room.Answers);
@@ -146,7 +146,7 @@ public class LiveRoomRevealTests
         room.Next(HostToken, Now);
         room.Next(HostToken, Now);
 
-        Assert.Throws<InvalidRoomStateException>(() =>
+        Assert.Throws<AnswerTooLateException>(() =>
             room.SubmitAnswer(player.Id, optionIndex: 0, Now.AddSeconds(5)));
     }
 

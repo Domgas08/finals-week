@@ -87,7 +87,7 @@
             </div>
 
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
-            <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
+            <Countdown Deadline="snapshot.Phase == QuestionPhase.Answering ? snapshot.Deadline : null" OnExpired="OnTimeUp" />
 
             @if (snapshot.Phase == QuestionPhase.Answering)
             {
