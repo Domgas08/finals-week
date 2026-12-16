@@ -87,34 +87,74 @@
             </div>
 
             <h1 class="fw-question">@snapshot.CurrentQuestion.Prompt</h1>
-            <Countdown Deadline="snapshot.Deadline" />
 
-            <div class="fw-options">
-                @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
-                {
-                    var optionIndex = i;
-                    var optionText = snapshot.CurrentQuestion.Options[i];
-                    var isSelected = selectedOptionIndex == optionIndex;
-
-                    <button type="button"
-                            class="fw-option @(isSelected ? "is-selected" : string.Empty)"
-                            disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
-                            @onclick="() => SelectAnswer(optionIndex)">
-                        <span class="fw-option-letter">@((char)('A' + optionIndex))</span>
-                        @optionText
-                    </button>
-                }
-            </div>
-
-            @if (hasAnsweredCurrentQuestion)
+            @if (snapshot.Phase == QuestionPhase.Answering)
             {
-                <div class="fw-feedback alert-info mt-3" role="status">
-                    Answer locked in. Waiting for the next question...
+                <Countdown Deadline="snapshot.Deadline" OnExpired="OnTimeUp" />
+
+                <div class="fw-options">
+                    @for (var i = 0; i < snapshot.CurrentQuestion.Options.Count; i++)
+                    {
+                        var optionIndex = i;
+                        var optionText = snapshot.CurrentQuestion.Options[i];
+                        var isSelected = selectedOptionIndex == optionIndex;
+
+                        <button type="button"
+                                class="fw-option @(isSelected ? "is-selected" : string.Empty)"
+                                disabled="@(hasAnsweredCurrentQuestion || isSubmittingAnswer)"
+                                @onclick="() => SelectAnswer(optionIndex)">
+                            <span class="fw-option-letter">@((char)('A' + optionIndex))</span>
+                            @optionText
+                        </button>
+                    }
                 </div>
+
+                @if (hasAnsweredCurrentQuestion)
+                {
+                    <div class="fw-feedback alert-info mt-3" role="status">
+                        Waiting for others...
+                    </div>
+                }
+                else
+                {
+                    <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
+                }
             }
-            else
+            else if (snapshot.Phase == QuestionPhase.Reveal)
             {
-                <p class="fw-muted small text-center mt-3 mb-0">Tap your answer. It can't be changed after that.</p>
+                var correctAnswer = snapshot.CurrentQuestion.Options[snapshot.CurrentQuestion.CorrectIndex];
+                var myEntry = snapshot.ViewPartial.Entries.FirstOrDefault(e => e.PlayerId == joinedPlayer?.Id);
+
+                @if (myEntry is null || !myEntry.HasAnswered)
+                {
+                    <div class="alert alert-warning">
+                        You didn't answer in time. 0 points.
+                        The correct answer is <strong>@correctAnswer</strong>
+                    </div>
+                }
+                else if (myEntry.IsCorrect)
+                {
+                    <div class="alert alert-success">
+                        Correct! +@myEntry.Points points
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-danger">
+                        Incorrect.
+                        The correct answer is <strong>@correctAnswer</strong>
+                    </div>
+                }
+
+                <p class="fw-muted small text-center mt-3 mb-0">Waiting for the host...</p>
+            }
+            else if (snapshot.Phase == QuestionPhase.Scoreboard)
+            {
+                <ScoreboardPartial State="snapshot.State"
+                                   Scoreboard="snapshot.ViewPartial"
+                                   CurrentPlayerId="joinedPlayer?.Id" />
+
+                <p class="fw-muted small text-center mb-0">Waiting for the host...</p>
             }
         }
         else if (snapshot.State == RoomState.Finished)
@@ -122,6 +162,11 @@
             <div class="fw-card fw-card-lg fw-empty">
                 <h2>Game over</h2>
                 <p>Thanks for playing! Ask the host to start a new room for another round.</p>
+
+                <ScoreboardFinal State="snapshot.State"
+                                 Scoreboard="snapshot.ViewFinal"
+                                 CurrentPlayerId="joinedPlayer?.Id" />
+
                 <a class="btn btn-secondary" href="/">Back to home</a>
             </div>
         }
@@ -303,5 +348,22 @@
         }
 
         StateHasChanged();
+    }
+
+    private void OnTimeUp()
+    {
+        if (subscribedCode == null)
+        {
+            return;
+        }
+
+        try
+        {
+            RoomRegistry.RevealIfTimeUp(subscribedCode);
+        }
+        catch (RoomNotFoundException)
+        {
+            // The host cleared the room nothing to show
+        }
     }
 }

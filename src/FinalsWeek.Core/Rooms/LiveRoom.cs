@@ -1,5 +1,6 @@
 namespace FinalsWeek.Core;
 
+using System.Reflection.Metadata;
 using FinalsWeek.Core.Exceptions;
 
 public class LiveRoom
@@ -36,6 +37,7 @@ public class LiveRoom
         Settings = settings;
         questions = questionList.ToList();
 
+        Scoreboard = new Scoreboard(this);
         State = RoomState.Lobby;
         CurrentQuestionIndex = -1;
     }
@@ -46,7 +48,11 @@ public class LiveRoom
 
     public RoomSettings Settings { get; }
 
+    public Scoreboard Scoreboard { get; }
+
     public RoomState State { get; private set; }
+
+    public QuestionPhase Phase { get; private set; }
 
     public int CurrentQuestionIndex { get; private set; }
 
@@ -86,6 +92,7 @@ public class LiveRoom
         QuestionStartedAt = now;
         State = RoomState.InProgress;
         CurrentQuestionIndex = 0;
+        Phase = QuestionPhase.Answering;
     }
 
     public void Next(string requestedHostToken, DateTimeOffset now)
@@ -97,6 +104,18 @@ public class LiveRoom
             throw new InvalidRoomStateException(Code, State, "Next()");
         }
 
+        if (Phase == QuestionPhase.Answering)
+        {
+            Phase = QuestionPhase.Reveal;
+            return;
+        }
+
+        if (Phase == QuestionPhase.Reveal)
+        {
+            Phase = QuestionPhase.Scoreboard;
+            return;
+        }
+
         if (CurrentQuestionIndex + 1 >= questions.Count)
         {
             State = RoomState.Finished;
@@ -105,6 +124,7 @@ public class LiveRoom
 
         QuestionStartedAt = now;
         CurrentQuestionIndex++;
+        Phase = QuestionPhase.Answering;
     }
 
     public void End(string requestedHostToken)
@@ -120,12 +140,35 @@ public class LiveRoom
         State = RoomState.Finished;
     }
 
+    public bool RevealIfTimeUp(DateTimeOffset now)
+    {
+        if (State == RoomState.InProgress && Phase == QuestionPhase.Answering && CurrentDeadline is { } deadline && now >= deadline)
+        {
+            Phase = QuestionPhase.Reveal;
+            return true;
+        }
+
+        return false;
+    }
+
+    public IReadOnlyList<PlayerScore> GetScoreboard()
+    {
+        return players
+            .Select(p => new PlayerScore(p.Id, p.DisplayName, answers
+                .Where(a => a.PlayerId == p.Id)
+                .Sum(a => AnswerGrader.Grade(questions[a.QuestionIndex], a.OptionIndex).PointsAwarded)))
+            .OrderByDescending(s => s.Points)
+            .ThenBy(s => s.DisplayName)
+            .ToList();
+    }
+
     public PlayerAnswer SubmitAnswer(Guid playerId, int optionIndex, DateTimeOffset now)
     {
         ValidateSubmitAnswer(playerId, optionIndex, now);
 
         var answer = new PlayerAnswer(playerId, CurrentQuestionIndex, optionIndex, now);
         answers.Add(answer);
+        Scoreboard.RecordAnswer(answer);
         return answer;
     }
 
@@ -137,6 +180,11 @@ public class LiveRoom
         }
 
         if (State != RoomState.InProgress || CurrentQuestion is null)
+        {
+            throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
+        }
+
+        if (Phase != QuestionPhase.Answering)
         {
             throw new InvalidRoomStateException(Code, State, "SubmitAnswer()");
         }

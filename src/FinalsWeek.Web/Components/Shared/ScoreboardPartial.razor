@@ -1,0 +1,87 @@
+@using FinalsWeek.Core
+
+@if (State == RoomState.InProgress && Scoreboard.Entries.Count > 0)
+{
+    var answeredCount = Scoreboard.Entries.Count(e => e.HasAnswered);
+    var myEntry = CurrentPlayerId is { } id
+        ? Scoreboard.Entries.FirstOrDefault(e => e.PlayerId == id)
+        : null;
+
+    <section class="card my-3" aria-label="Question scoreboard">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Question @(Scoreboard.QuestionIndex + 1) Results</strong>
+            <span class="text-muted small">@answeredCount / @Scoreboard.Entries.Count answered</span>
+        </div>
+
+        <div class="card-body">
+            @if (myEntry is not null)
+            {
+                string statusText = !myEntry.HasAnswered
+                    ? "No answer"
+                    : myEntry.IsCorrect
+                        ? "Correct"
+                        : "Incorrect";
+
+                <div class="alert @(myEntry.IsCorrect ? "alert-success" : "alert-secondary") py-2 mb-3">
+                    You placed <strong>#@myEntry.Rank</strong> with <strong>@myEntry.Points pts</strong>
+                    (@statusText).
+                </div>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 4rem;">Rank</th>
+                            <th>Player</th>
+                            <th class="text-end">Points</th>
+                            <th class="text-end">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Scoreboard.Entries)
+                        {
+                            bool isMe = CurrentPlayerId == entry.PlayerId;
+                            <tr class="@(isMe ? "table-primary fw-semibold" : null)">
+                                <td>#@entry.Rank</td>
+                                <td>
+                                    @entry.DisplayName
+                                    @if (isMe)
+                                    {
+                                        <span class="badge text-bg-primary ms-1">You</span>
+                                    }
+                                </td>
+                                <td class="text-end">@entry.Points</td>
+                                <td class="text-end">
+                                    @if (!entry.HasAnswered)
+                                    {
+                                        <span class="badge text-bg-light text-muted">No answer</span>
+                                    }
+                                    else if (entry.IsCorrect)
+                                    {
+                                        <span class="badge text-bg-success">Right</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-secondary">Wrong</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public RoomState State { get; set; }
+
+    [Parameter]
+    public ScoreboardView Scoreboard { get; set; } = ScoreboardView.Empty(-1);
+
+    [Parameter]
+    public Guid? CurrentPlayerId { get; set; }
+}
