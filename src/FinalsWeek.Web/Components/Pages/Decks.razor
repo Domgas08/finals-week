@@ -95,10 +95,40 @@ else
             </button>
         </div>
     </div>
+
+    @if (publicDecks.Count > 0)
+    {
+        <h2 class="h5 mt-5 mb-3">Public decks</h2>
+        <div class="fw-deck-grid">
+            @foreach (var deck in publicDecks)
+            {
+                <article class="fw-card fw-deck-card">
+                    <div>
+                        <span class="fw-chip @(deck.CourseCode is null ? "fw-chip-muted" : null)">@(deck.CourseCode ?? "No course")</span>
+                    </div>
+                    <div>
+                        <h2><a href="@($"/decks/{deck.Id}")">@deck.Title</a></h2>
+                        @if (!string.IsNullOrWhiteSpace(deck.Description))
+                        {
+                            <p>@deck.Description</p>
+                        }
+                    </div>
+                    <div class="fw-meta">
+                        <span>@deck.Questions.Count @(deck.Questions.Count == 1 ? "question" : "questions")</span>
+                    </div>
+                    <div class="fw-card-actions">
+                        <a class="btn btn-primary" href="@($"/decks/{deck.Id}")">Open</a>
+                        <a class="btn btn-live" href="@($"/decks/{deck.Id}/host")">Host live</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
 }
 
 @code {
     private IReadOnlyList<Deck> decks = [];
+    private IReadOnlyList<Deck> publicDecks = [];
     private string newTitle = string.Empty;
     private string newCourseCode = string.Empty;
     private string? error;
@@ -111,6 +141,9 @@ else
         userId = await CurrentUser.GetIdAsync();
         isLoading = true;
         decks = userId is null ?[] : await DeckStore.GetAllOwnedAsync(userId);
+        publicDecks = userId is null ? [] : (await DeckStore.GetPublicByOthersAsync(userId))
+            .Where(d => d.Questions.Count > 0)
+            .ToList();
         isLoading = false;
     }
 

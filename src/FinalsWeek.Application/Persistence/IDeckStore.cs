@@ -8,6 +8,8 @@ public interface IDeckStore
 
     Task<IReadOnlyList<Deck>> GetAllOwnedAsync(string userId);
 
+    Task<IReadOnlyList<Deck>> GetPublicByOthersAsync(string userId);
+
     Task<Deck?> GetByIdAsync(Guid id, string? userId);
 
     Task UpdateAsync(Deck deck, string userId);

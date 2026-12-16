@@ -25,6 +25,15 @@ public class SqlDeckStore(AppDbContext context) : IDeckStore
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyList<Deck>> GetPublicByOthersAsync(string userId)
+    {
+        return await this.context.Decks
+            .Include(d => d.Questions)
+            .Where(d => d.Visibility == Visibility.Public && d.OwnerId != userId)
+            .OrderBy(d => d.Title)
+            .ToListAsync();
+    }
+
     public async Task<Deck?> GetByIdAsync(Guid id, string? userId)
     {
         var deck = await this.context.Decks
